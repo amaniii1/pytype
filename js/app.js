@@ -1,30 +1,47 @@
 /*
- * PyType main app: level menu, typing engine, stats and saved progress.
- * Content lives in data/levels.js. The keyboard lives in js/keyboard.js.
+ * PyType main app: menus, typing engine, scoring, stats page and saved progress.
+ * Content lives in data/levels.js. See also js/keyboard.js, js/stats.js, js/sound.js.
  */
 (() => {
   const $ = (id) => document.getElementById(id);
 
   // ---------------- settings ----------------
-  const PASS_ACCURACY = 90;    // % needed to unlock the next level
+  const PASS_ACCURACY = 90;    // % needed to pass a level
   const SPRINT_SECONDS = 60;   // length of a sprint
   const ROUND_SIZE = { words: 20, lines: 4, snippets: 1 }; // items per normal round
   const STORE_KEY = "pytype-progress-v1";
+  const TRACKS = [
+    { id: "basics", name: "Touch Typing Basics", desc: "Learn where every key is, row by row." },
+    { id: "python", name: "Python & Tech", desc: "Keywords, symbols, vocabulary and real code." },
+  ];
+  LEVELS.forEach((l) => { l.track = l.track || "python"; });
 
   // ---------------- saved progress ----------------
   const DEFAULTS = {
-    unlocked: 1, best: {}, custom: "",
-    settings: { learn: true, indent: true, keyboard: true }, mode: "round",
+    best: {},            // levelId -> { wpm, acc, stars }
+    unlockAll: false,
+    custom: "",
+    keys: {},            // char -> { n: correct, miss, ms: total ms, timed: n timed }
+    history: [],         // [{ t, level, wpm, acc }]
+    days: [],            // ["2026-12-10", ...]
+    badges: {},          // badgeId -> timestamp earned
+    rounds: 0,
+    seconds: 0,
+    settings: { learn: true, indent: true, keyboard: true, hands: true, sound: false },
+    mode: "round",
   };
   let progress = loadProgress();
 
   function loadProgress() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {};
-      return { ...DEFAULTS, ...saved, settings: { ...DEFAULTS.settings, ...saved.settings } };
-    } catch {
-      return structuredClone(DEFAULTS);
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { /* no storage */ }
+    // upgrade data saved by the first version of PyType
+    if (typeof saved.unlocked === "number") {
+      if (saved.unlocked >= 8) saved.unlockAll = true;
+      for (const b of Object.values(saved.best || {})) if (b.stars == null) b.stars = b.passed ? 1 : 0;
+      delete saved.unlocked;
     }
+    return { ...structuredClone(DEFAULTS), ...saved, settings: { ...DEFAULTS.settings, ...saved.settings } };
   }
   function saveProgress() {
     try {
@@ -36,6 +53,22 @@
 
   // ---------------- helpers ----------------
   const normItem = (it) => (Array.isArray(it) ? { text: it[0], info: it[1] || "" } : it);
+  const trackLevels = (track) => LEVELS.filter((l) => l.track === track);
+  const starsOf = (id) => (progress.best[id] ? progress.best[id].stars || 0 : 0);
+  const totalStars = () => LEVELS.reduce((s, l) => s + starsOf(l.id), 0);
+  const keyName = (ch) => (ch === " " ? "space" : ch === "\n" ? "Enter" : ch === "\t" ? "Tab" : ch);
+
+  function isUnlocked(level) {
+    if (progress.unlockAll || !level.track) return true;
+    const list = trackLevels(level.track);
+    const i = list.indexOf(level);
+    return i <= 0 || starsOf(list[i - 1].id) > 0;
+  }
+
+  function nextLevel(level) {
+    const list = trackLevels(level.track);
+    return list[list.indexOf(level) + 1] || null;
+  }
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -51,6 +84,11 @@
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   }
 
+  function starHTML(n) {
+    return [1, 2, 3].map((i) => `<span class="star ${i <= n ? "on" : ""}">★</span>`).join("");
+  }
+
+  // ---------------- special levels ----------------
   function customLevel() {
     const items = progress.custom
       .split("\n")
@@ -61,61 +99,142 @@
         return [text, info || ""];
       });
     return {
-      id: "custom", name: "Your Own Text", type: "lines",
+      id: "custom", name: "Your Own Text", type: "lines", targetWpm: 25,
       description: "Your lecture terms or code, one item per line.", items,
     };
   }
 
+  /** Smart practice: like keybr, build a round full of the keys you miss or type slowly. */
+  function smartLevel() {
+    const weak = Stats.weakKeys(progress.keys, 4).map((w) => w.ch);
+    const pool = [];
+    for (const lvl of LEVELS) {
+      if (!isUnlocked(lvl) || lvl.type === "snippets") continue;
+      for (const raw of lvl.items) {
+        const it = normItem(raw);
+        const hits = weak.filter((c) => it.text.includes(c)).length;
+        if (hits) for (let i = 0; i < hits; i++) pool.push(raw); // more weak keys = more likely
+      }
+    }
+    return {
+      id: "smart", name: "Smart Practice", type: "words", targetWpm: 25, weak,
+      description: weak.length ? `Focus keys: ${weak.map(keyName).join("  ")}` : "",
+      items: pool,
+    };
+  }
+
   // ---------------- state ----------------
-  let state = null;   // the current round
-  let levelIndex = 0; // index in LEVELS, or -1 for custom
+  let state = null;     // the current round
+  let current = null;   // the level being played (object)
+
+  // =========================================================
+  // VIEWS
+  // =========================================================
+  function showView(name) {
+    if (state) stopTimer();
+    if (name !== "practice") state = null;
+    $("menuView").hidden = name !== "menu";
+    $("practiceView").hidden = name !== "practice";
+    $("statsView").hidden = name !== "stats";
+    $("resultsOverlay").hidden = true;
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === name));
+    if (name === "menu") renderMenu();
+    if (name === "stats") renderStats();
+    renderStreak();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
+  $("homeBtn").onclick = () => showView("menu");
+
+  function renderStreak() {
+    const s = Stats.streak(progress.days);
+    $("streakPill").textContent = s ? `${s}-day streak` : "Start a streak";
+    $("streakPill").classList.toggle("on", s > 0);
+  }
 
   // =========================================================
   // MENU
   // =========================================================
-  function showMenu() {
-    stopTimer();
-    state = null;
-    $("practiceView").hidden = true;
-    $("resultsOverlay").hidden = true;
-    $("menuView").hidden = false;
-    renderMenu();
-  }
-
   function renderMenu() {
-    const grid = $("levelGrid");
-    grid.innerHTML = "";
-    LEVELS.forEach((lvl, i) => {
-      const locked = i + 1 > progress.unlocked;
-      const best = progress.best[lvl.id];
-      grid.appendChild(card({
-        num: `level_${i + 1}`, name: lvl.name, desc: lvl.description, best, locked,
-        onClick: () => startLevel(i),
-      }));
-    });
-    grid.appendChild(card({
-      num: "custom", name: "Your Own Text", desc: "Practise terms from your lectures or your own code.",
-      best: progress.best.custom, locked: false, extra: "custom",
+    const avg = recentAvg();
+    $("heroStats").innerHTML = `
+      <div><b>${totalStars()}<small>/${LEVELS.length * 3}</small></b><span>stars</span></div>
+      <div><b>${avg ? avg.wpm : "–"}</b><span>avg WPM</span></div>
+      <div><b>${avg ? avg.acc + "%" : "–"}</b><span>avg accuracy</span></div>`;
+
+    const tracks = $("tracks");
+    tracks.innerHTML = "";
+    for (const track of TRACKS) {
+      const list = trackLevels(track.id);
+      const done = list.filter((l) => starsOf(l.id)).length;
+      const head = document.createElement("div");
+      head.className = "track-head";
+      head.innerHTML = `<h2 class="track-title"></h2><span class="track-meta">${done}/${list.length} passed</span>`;
+      head.querySelector("h2").textContent = track.name;
+      const desc = document.createElement("p");
+      desc.className = "track-desc";
+      desc.textContent = track.desc;
+      const grid = document.createElement("div");
+      grid.className = `level-grid track-${track.id}`;
+      list.forEach((lvl, i) => {
+        const best = progress.best[lvl.id];
+        grid.appendChild(card({
+          tag: `Level ${i + 1}`, name: lvl.name, desc: lvl.description,
+          foot: best ? `best ${best.wpm} wpm · ${best.acc}%` : "not played yet",
+          stars: starsOf(lvl.id), locked: !isUnlocked(lvl),
+          onClick: () => startLevel(lvl),
+        }));
+      });
+      tracks.append(head, desc, grid);
+    }
+
+    const extra = $("extraGrid");
+    extra.innerHTML = "";
+    const smart = smartLevel();
+    const smartReady = smart.weak.length > 0 && smart.items.length > 0;
+    extra.appendChild(card({
+      tag: "Adaptive", name: "Smart Practice", extra: "smart",
+      desc: smartReady ? `Drills the keys you find hardest right now: ${smart.weak.map(keyName).join(" ")}`
+        : "Play a couple of rounds first. Then this drills the keys you miss most.",
+      foot: progress.best.smart ? `best ${progress.best.smart.wpm} wpm` : "learns from your typing",
+      locked: !smartReady, lockText: "needs data",
+      onClick: () => startLevel(smartLevel()),
+    }));
+    extra.appendChild(card({
+      tag: "Custom", name: "Your Own Text", extra: "custom",
+      desc: "Practise terms from your lectures or your own code.",
+      foot: progress.best.custom ? `best ${progress.best.custom.wpm} wpm` : "paste anything",
       onClick: openCustom,
     }));
+
     document.querySelectorAll(".chip").forEach((c) =>
       c.classList.toggle("active", c.dataset.mode === progress.mode));
   }
 
-  function card({ num, name, desc, best, locked, extra, onClick }) {
+  function card({ tag, name, desc, foot, stars, locked, lockText, extra, onClick }) {
     const b = document.createElement("button");
-    b.className = "level-card" + (extra ? " " + extra : "");
-    b.disabled = locked;
+    b.className = "level-card" + (extra ? " " + extra : "") + (locked ? " locked" : "");
+    b.disabled = !!locked;
     b.innerHTML = `
-      <span class="level-num">${locked ? "🔒 " : ""}${num}</span>
+      <span class="card-top"><span class="level-tag"></span>${stars != null ? `<span class="stars">${starHTML(stars)}</span>` : ""}</span>
       <span class="level-name"></span>
       <span class="level-desc-sm"></span>
-      <span class="level-best ${best ? "" : "none"}">${
-        best ? `best: ${best.wpm} wpm · ${best.acc}%` : locked ? "locked" : "not played yet"}</span>`;
+      <span class="level-foot"></span>`;
+    b.querySelector(".level-tag").textContent = locked ? `${tag} · ${lockText || "locked"}` : tag;
     b.querySelector(".level-name").textContent = name;
     b.querySelector(".level-desc-sm").textContent = desc;
+    b.querySelector(".level-foot").textContent = locked && !lockText ? "pass the level before to unlock" : foot;
     b.addEventListener("click", onClick);
     return b;
+  }
+
+  function recentAvg(n = 10) {
+    const h = progress.history.slice(-n);
+    if (!h.length) return null;
+    return {
+      wpm: Math.round(h.reduce((s, r) => s + r.wpm, 0) / h.length),
+      acc: Math.round(h.reduce((s, r) => s + r.acc, 0) / h.length),
+    };
   }
 
   // =========================================================
@@ -132,16 +251,12 @@
     saveProgress();
     if (!customLevel().items.length) return $("customText").focus();
     $("customOverlay").hidden = true;
-    startLevel(-1);
+    startLevel(customLevel());
   };
 
   // =========================================================
   // BUILD A ROUND
   // =========================================================
-  function currentLevel() {
-    return levelIndex === -1 ? customLevel() : LEVELS[levelIndex];
-  }
-
   /** Pick random items and join them into one text, remembering where each item sits. */
   function buildText(level, sprint) {
     const items = level.items.map(normItem);
@@ -152,9 +267,12 @@
     let pool = shuffle(items);
     let text = "";
     const segments = [];
+    let last = null;
     for (let count = 0; !isEnough(count, text); count++) {
       if (!pool.length) pool = shuffle(items); // reuse items once all have been used
-      const item = pool.pop();
+      let item = pool.pop();
+      if (last && item.text === last && pool.length) item = pool.pop(); // avoid the same word twice in a row
+      last = item.text;
       if (text) text += level.type === "snippets" ? "\n\n" : sep;
       segments.push({ start: text.length, end: text.length + item.text.length, item });
       text += item.text;
@@ -162,10 +280,10 @@
     return { text, segments };
   }
 
-  function startLevel(i) {
-    levelIndex = i;
-    const level = currentLevel();
+  function startLevel(level) {
     if (!level.items.length) return;
+    stopTimer(); // stop the previous round's timer before replacing it
+    current = level;
     const sprint = progress.mode === "sprint";
     const { text, segments } = buildText(level, sprint);
 
@@ -174,14 +292,15 @@
       pos: 0, started: false, finished: false, startTime: 0, elapsed: 0,
       keystrokes: 0, correct: 0, errors: 0, missed: {},
       errorAt: new Set(), segIndex: -1, timer: null,
+      keys: {}, lastCorrect: 0, samples: [], sampleErr: [], errSince: 0,
     };
 
-    $("menuView").hidden = true;
-    $("resultsOverlay").hidden = true;
-    $("practiceView").hidden = false;
-    $("levelLabel").textContent = i === -1 ? "custom" : `level_${i + 1}: ${level.name}`;
+    showView("practice");
+    const idx = trackLevels(level.track).indexOf(level);
+    const trackName = TRACKS.find((t) => t.id === level.track);
+    $("levelLabel").textContent = idx >= 0 ? `${trackName.name} · Level ${idx + 1}: ${level.name}` : level.name;
     $("levelDesc").textContent = level.description + (sprint ? " · 60-second sprint" : "");
-    $("fileName").textContent = i === -1 ? "my_notes.py" : `${level.id}.py`;
+    $("fileName").textContent = level.type === "snippets" ? `${level.id}.py` : `${level.id}.txt`;
     $("statTimeName").textContent = sprint ? "Left" : "Time";
     $("startHint").hidden = false;
 
@@ -230,7 +349,7 @@
       if (top > box.scrollTop + box.clientHeight - 70 || top < box.scrollTop) {
         box.scrollTop = Math.max(0, top - 60);
       }
-      if (progress.settings.keyboard) Keyboard.highlight(state.text[state.pos]);
+      Keyboard.highlight(state.text[state.pos]);
     } else {
       Keyboard.clear();
     }
@@ -256,7 +375,11 @@
   // =========================================================
   // TYPING
   // =========================================================
-  function typeChar(ch) {
+  function keyStat(ch) {
+    return (state.keys[ch] = state.keys[ch] || { n: 0, miss: 0, ms: 0, timed: 0 });
+  }
+
+  function typeChar(ch, auto = false) {
     if (!state || state.finished) return;
     if (!state.started) startTimer();
 
@@ -265,21 +388,34 @@
 
     if (ch === expected) {
       state.correct++;
+      const now = performance.now();
+      const k = keyStat(expected);
+      k.n++;
+      // time since the previous correct key = how long this key took (ignore long pauses)
+      if (!auto && state.lastCorrect && now - state.lastCorrect < 2500) {
+        k.ms += now - state.lastCorrect;
+        k.timed++;
+      }
+      state.lastCorrect = now;
       const s = spans[state.pos];
       s.classList.add("done");
       if (state.errorAt.has(state.pos)) s.classList.add("fixed");
       state.pos++;
+      if (progress.settings.sound && !auto) Sound.click();
       if (ch === "\n" && progress.settings.indent) skipIndent();
       if (state.pos >= state.text.length) return finish();
     } else {
       state.errors++;
+      state.errSince++;
       state.errorAt.add(state.pos);
       state.missed[expected] = (state.missed[expected] || 0) + 1;
+      keyStat(expected).miss++;
       const s = spans[state.pos];
       s.classList.remove("err");
       void s.offsetWidth; // restart the shake animation
       s.classList.add("err");
       if (progress.settings.keyboard) Keyboard.flashWrong(ch);
+      if (progress.settings.sound) Sound.error();
       updateStats();
       return;
     }
@@ -298,7 +434,7 @@
   /** Tab types up to 4 spaces if spaces are expected. */
   function typeTab() {
     if (state.text[state.pos] !== " ") return typeChar("\t"); // counts as a mistake
-    for (let i = 0; i < 4 && state.text[state.pos] === " "; i++) typeChar(" ");
+    for (let i = 0; i < 4 && state.text[state.pos] === " "; i++) typeChar(" ", i > 0);
   }
 
   document.addEventListener("keydown", (e) => {
@@ -319,11 +455,14 @@
     }
     if (!state || $("practiceView").hidden) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest && e.target.closest("details, input, textarea")) {
+      document.querySelector("details.settings").open = false;
+    }
 
-    if (e.key === "Escape") { e.preventDefault(); return startLevel(levelIndex); }
+    if (e.key === "Escape") { e.preventDefault(); return startLevel(current); }
     if (e.key === "Tab") { e.preventDefault(); return typeTab(); }
     if (e.key === "Enter") { e.preventDefault(); return typeChar("\n"); }
-    if (e.key === "Backspace") { e.preventDefault(); return; } // the cursor never moves past a mistake, so there's nothing to delete
+    if (e.key === "Backspace") { e.preventDefault(); return; } // the cursor never moves past a mistake
     if (e.key.length === 1) { e.preventDefault(); typeChar(e.key); }
   });
 
@@ -334,8 +473,11 @@
     state.started = true;
     state.startTime = performance.now();
     $("startHint").hidden = true;
+    const round = state;
     state.timer = setInterval(() => {
+      if (state !== round) return clearInterval(round.timer); // safety: this round was replaced
       state.elapsed = (performance.now() - state.startTime) / 1000;
+      sample();
       if (state.sprint && state.elapsed >= SPRINT_SECONDS) {
         state.elapsed = SPRINT_SECONDS;
         return finish();
@@ -348,6 +490,15 @@
     if (state && state.timer) clearInterval(state.timer);
   }
 
+  /** Record WPM once per second for the results graph. */
+  function sample() {
+    while (state.samples.length < Math.floor(state.elapsed)) {
+      state.samples.push(calc().wpm);
+      state.sampleErr.push(state.errSince);
+      state.errSince = 0;
+    }
+  }
+
   function calc() {
     const minutes = Math.max(state.elapsed, 1) / 60;
     // standard definition: one "word" = 5 characters
@@ -357,7 +508,7 @@
   }
 
   function updateStats() {
-    if (state.started) state.elapsed = (performance.now() - state.startTime) / 1000;
+    if (state.started && !state.finished) state.elapsed = (performance.now() - state.startTime) / 1000;
     const { wpm, acc } = calc();
     $("statWpm").textContent = wpm;
     $("statAcc").textContent = acc + "%";
@@ -373,31 +524,46 @@
   function finish() {
     stopTimer();
     if (!state.sprint) state.elapsed = (performance.now() - state.startTime) / 1000;
+    sample();
+    if (state.errSince) { state.samples.push(calc().wpm); state.sampleErr.push(state.errSince); }
     state.finished = true;
     Keyboard.clear();
     updateCursor();
     const { wpm, acc } = calc();
-    const passed = acc >= PASS_ACCURACY;
-    const id = state.level.id;
+    const level = state.level;
+    const target = level.targetWpm || 25;
+    const stars = Stats.stars(wpm, acc, target, PASS_ACCURACY);
+    const isTrackLevel = LEVELS.includes(level);
+    const wasUnlocked = isTrackLevel && nextLevel(level) ? isUnlocked(nextLevel(level)) : true;
 
-    // save best score (best WPM among passing runs, else best accuracy)
-    const prev = progress.best[id];
-    if (!prev || (passed && (wpm > prev.wpm || !prev.passed)) || (!prev.passed && acc > prev.acc)) {
-      progress.best[id] = { wpm, acc, passed };
+    // --- save everything ---
+    const prev = progress.best[level.id];
+    if (!prev || stars > (prev.stars || 0) || (stars === (prev.stars || 0) && wpm > prev.wpm)) {
+      progress.best[level.id] = { wpm, acc, stars };
     }
-    let unlockedNew = false;
-    if (passed && levelIndex >= 0 && levelIndex + 2 > progress.unlocked && levelIndex + 1 < LEVELS.length) {
-      progress.unlocked = levelIndex + 2;
-      unlockedNew = true;
+    for (const [ch, k] of Object.entries(state.keys)) {
+      const g = (progress.keys[ch] = progress.keys[ch] || { n: 0, miss: 0, ms: 0, timed: 0 });
+      g.n += k.n; g.miss += k.miss; g.ms += Math.round(k.ms); g.timed += k.timed;
     }
+    progress.history.push({ t: Date.now(), level: level.id, wpm, acc });
+    if (progress.history.length > 300) progress.history.shift();
+    if (!progress.days.includes(Stats.today())) progress.days.push(Stats.today());
+    progress.rounds++;
+    progress.seconds += Math.round(state.elapsed);
+    const newBadges = checkBadges({ wpm, acc, stars, level });
     saveProgress();
 
-    $("resultTitle").innerHTML = passed
-      ? `<span class="pass">✓ Level passed</span>`
-      : `<span class="fail">✗ Not quite</span>`;
-    $("resultSub").textContent = passed
-      ? unlockedNew ? `Nice! "${LEVELS[levelIndex + 1].name}" is now unlocked.` : "Great work. Can you go faster?"
-      : `You need ${PASS_ACCURACY}% accuracy to pass. Slow down and aim for accuracy first.`;
+    // --- show results ---
+    const nl = isTrackLevel ? nextLevel(level) : null;
+    const justUnlocked = nl && !wasUnlocked && isUnlocked(nl);
+    $("resStars").innerHTML = starHTML(stars);
+    $("resultTitle").textContent = stars === 3 ? "Perfect run!" : stars ? "Level passed" : "Not quite yet";
+    $("resultTitle").className = stars ? "pass" : "fail";
+    $("resultSub").textContent = !stars
+      ? `You need ${PASS_ACCURACY}% accuracy to pass. Slow down a little and aim for accuracy first.`
+      : justUnlocked ? `"${nl.name}" is now unlocked.`
+      : stars < 3 ? `For 3 stars: ${target}+ WPM with 97%+ accuracy.`
+      : "Three stars. Brilliant typing!";
     $("resWpm").textContent = wpm;
     $("resAcc").textContent = acc + "%";
     $("resErr").textContent = state.errors;
@@ -410,46 +576,163 @@
       missedEl.append("Keys to practise: ");
       for (const [ch, n] of worst) {
         const k = document.createElement("kbd");
-        k.textContent = ch === " " ? "space" : ch === "\n" ? "Enter" : ch;
+        k.textContent = keyName(ch);
         k.title = `missed ${n}×`;
         missedEl.appendChild(k);
       }
     } else {
-      missedEl.textContent = "Perfect, no mistakes! 🎯";
+      missedEl.textContent = "No mistakes at all!";
     }
 
-    const hasNext = levelIndex >= 0 && levelIndex + 1 < LEVELS.length;
-    $("resNext").hidden = !hasNext;
-    $("resNext").disabled = !hasNext || levelIndex + 2 > progress.unlocked;
+    const badgeEl = $("resBadges");
+    badgeEl.innerHTML = "";
+    for (const b of newBadges) badgeEl.appendChild(badgeNode(b, true));
+
+    $("resNext").hidden = !nl;
+    $("resNext").disabled = !nl || !isUnlocked(nl);
     $("resultsOverlay").hidden = false;
+    if (progress.settings.sound && stars) Sound.win();
+
+    const marks = state.sampleErr.map((e, i) => (e ? i : -1)).filter((i) => i >= 0);
+    const chartBox = $("roundChart").parentElement;
+    chartBox.hidden = state.samples.length < 2;
+    if (state.samples.length >= 2) {
+      Stats.drawChart($("roundChart"), [{ values: state.samples, cls: "line-wpm", fill: true }], { marks });
+    }
+    $("roundChart").parentElement.nextElementSibling.hidden = chartBox.hidden;
   }
 
-  $("resRetry").onclick = () => startLevel(levelIndex);
-  $("resNext").onclick = () => startLevel(levelIndex + 1);
-  $("resMenu").onclick = showMenu;
-  $("homeBtn").onclick = showMenu;
+  function checkBadges({ wpm, acc, stars, level }) {
+    const has = (id) => progress.badges[id];
+    const earned = [];
+    const give = (id, cond) => { if (cond && !has(id)) { progress.badges[id] = Date.now(); earned.push(id); } };
+    const passedAll = (track) => trackLevels(track).every((l) => starsOf(l.id) > 0);
+    const streak = Stats.streak(progress.days);
+    give("first", true);
+    give("perfect", acc === 100 && state.text.length >= 50);
+    give("wpm30", stars && wpm >= 30);
+    give("wpm50", stars && wpm >= 50);
+    give("wpm70", stars && wpm >= 70);
+    give("streak3", streak >= 3);
+    give("streak7", streak >= 7);
+    give("basics", passedAll("basics"));
+    give("python", passedAll("python"));
+    give("boss", level.id === "boss" && stars === 3);
+    give("stars20", totalStars() >= 20);
+    give("sprint", state.sprint);
+    give("smart", level.id === "smart");
+    give("custom", level.id === "custom");
+    give("rounds50", progress.rounds >= 50);
+    return earned.map((id) => Stats.BADGES.find((b) => b.id === id));
+  }
+
+  function badgeNode(b, earned) {
+    const d = document.createElement("div");
+    d.className = "badge" + (earned ? " earned" : "");
+    d.innerHTML = `<span class="badge-icon"></span><span class="badge-text"><b></b><small></small></span>`;
+    d.querySelector(".badge-icon").textContent = b.icon;
+    d.querySelector("b").textContent = b.name;
+    d.querySelector("small").textContent = b.desc;
+    return d;
+  }
+
+  $("resRetry").onclick = () => startLevel(current);
+  $("resNext").onclick = () => startLevel(nextLevel(current));
+  $("resMenu").onclick = () => showView("menu");
+
+  // =========================================================
+  // STATS PAGE
+  // =========================================================
+  function renderStats() {
+    const h = progress.history;
+    const best = h.reduce((m, r) => Math.max(m, r.wpm), 0);
+    const avg = recentAvg();
+    const tiles = [
+      [avg ? avg.wpm : "–", "avg WPM (last 10)"],
+      [best || "–", "best WPM"],
+      [avg ? avg.acc + "%" : "–", "avg accuracy"],
+      [progress.rounds, "rounds"],
+      [fmtTime(progress.seconds), "time practised"],
+      [Stats.streak(progress.days), "day streak"],
+      [`${totalStars()}/${LEVELS.length * 3}`, "stars"],
+    ];
+    $("statTiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+
+    // history chart
+    const recent = h.slice(-40);
+    $("historyEmpty").hidden = recent.length >= 2;
+    $("historyChart").parentElement.hidden = recent.length < 2;
+    drawHistory = () => {
+      if (recent.length >= 2) Stats.drawChart($("historyChart"), [
+        { values: recent.map((r) => r.acc), cls: "line-acc" },
+        { values: recent.map((r) => r.wpm), cls: "line-wpm", fill: true },
+      ]);
+    };
+    drawHistory();
+
+    // heatmap: pink = often missed, mint = accurate
+    const keys = progress.keys;
+    const stat = (ch) => {
+      const lower = keys[ch], upper = /[a-z]/.test(ch) ? keys[ch.toUpperCase()] : null;
+      const n = (lower ? lower.n : 0) + (upper ? upper.n : 0);
+      const miss = (lower ? lower.miss : 0) + (upper ? upper.miss : 0);
+      const ms = (lower ? lower.ms : 0) + (upper ? upper.ms : 0);
+      const timed = (lower ? lower.timed : 0) + (upper ? upper.timed : 0);
+      return n + miss ? { n, miss, rate: miss / (n + miss), ms: timed ? Math.round(ms / timed) : null } : null;
+    };
+    Keyboard.heatmap($("heatmap"),
+      (ch) => {
+        const s = stat(ch);
+        if (!s) return null;
+        const t = Math.min(1, s.rate * 8); // 12.5%+ misses = full pink
+        return `color-mix(in oklab, var(--heat-bad) ${Math.round(t * 100)}%, var(--heat-good))`;
+      },
+      (ch) => {
+        const s = stat(ch);
+        return s ? `${keyName(ch)}: ${Math.round((1 - s.rate) * 100)}% accurate${s.ms ? `, ${s.ms} ms per press` : ""}` : "";
+      });
+
+    // weak keys
+    const weak = Stats.weakKeys(progress.keys, 6);
+    $("weakList").innerHTML = weak.length
+      ? weak.map((w) => `<div class="weak-row"><kbd></kbd><span class="bar"><i style="width:${Math.round(Math.min(1, w.score / 1.2) * 100)}%"></i></span><span class="weak-num">${Math.round((1 - w.missRate) * 100)}% · ${Math.round(w.avgMs)} ms</span></div>`).join("")
+      : `<p class="empty">Play a few rounds and your trickiest keys show up here.</p>`;
+    $("weakList").querySelectorAll("kbd").forEach((k, i) => (k.textContent = keyName(weak[i].ch)));
+    $("smartFromStats").disabled = !weak.length;
+
+    // badges
+    const grid = $("badgeGrid");
+    grid.innerHTML = "";
+    for (const b of Stats.BADGES) grid.appendChild(badgeNode(b, !!progress.badges[b.id]));
+    $("badgeCount").textContent = `${Object.keys(progress.badges).length}/${Stats.BADGES.length}`;
+  }
+  let drawHistory = () => {};
+  const historyObserver = new ResizeObserver(() => drawHistory());
+  historyObserver.observe($("historyChart"));
+  $("smartFromStats").onclick = () => startLevel(smartLevel());
 
   // =========================================================
   // SETTINGS & MENU BUTTONS
   // =========================================================
-  const bindSetting = (id, key, after) => {
+  function applySettings() {
+    $("keyboard").hidden = !progress.settings.keyboard;
+    $("hands").hidden = !progress.settings.hands;
+  }
+  for (const [id, key] of [["optLearn", "learn"], ["optIndent", "indent"], ["optKeyboard", "keyboard"], ["optHands", "hands"], ["optSound", "sound"]]) {
     const el = $(id);
     el.checked = progress.settings[key];
     el.addEventListener("change", () => {
       progress.settings[key] = el.checked;
       saveProgress();
-      el.blur(); // so the next keystroke goes to typing, not the checkbox
-      if (after) after();
-      if (state) { state.segIndex = -1; updateCursor(); }
+      applySettings();
+      if (state && !state.finished) { state.segIndex = -1; updateCursor(); }
     });
-  };
-  const applyKeyboard = () => {
-    $("keyboard").hidden = !progress.settings.keyboard;
-    if (!progress.settings.keyboard) Keyboard.clear();
-  };
-  bindSetting("optLearn", "learn");
-  bindSetting("optIndent", "indent");
-  bindSetting("optKeyboard", "keyboard", applyKeyboard);
+  }
+  // close the settings menu when clicking elsewhere
+  document.addEventListener("click", (e) => {
+    const d = document.querySelector("details.settings");
+    if (d.open && !d.contains(e.target)) d.open = false;
+  });
 
   document.querySelectorAll(".chip").forEach((chip) =>
     chip.addEventListener("click", () => {
@@ -459,30 +742,33 @@
     }));
 
   $("unlockAllBtn").onclick = () => {
-    progress.unlocked = LEVELS.length;
+    progress.unlockAll = true;
     saveProgress();
     renderMenu();
   };
+
   // Click once to arm, click again within 4 seconds to confirm
   let resetArmed = null;
   $("resetBtn").onclick = () => {
     const btn = $("resetBtn");
     if (!resetArmed) {
-      btn.textContent = "Click again to reset all scores";
+      btn.textContent = "Click again to reset all progress";
       resetArmed = setTimeout(() => { resetArmed = null; btn.textContent = "Reset progress"; }, 4000);
       return;
     }
     clearTimeout(resetArmed);
     resetArmed = null;
     btn.textContent = "Reset progress";
-    progress.unlocked = 1;
-    progress.best = {};
+    const { custom, settings, mode } = progress;
+    progress = { ...structuredClone(DEFAULTS), custom, settings, mode };
     saveProgress();
     renderMenu();
+    renderStreak();
   };
 
   // ---------------- start ----------------
   Keyboard.build($("keyboard"));
-  applyKeyboard();
-  showMenu();
+  Keyboard.buildHands($("hands"));
+  applySettings();
+  showView("menu");
 })();

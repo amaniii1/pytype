@@ -5,6 +5,9 @@
  *
  * Each level has:
  *   id          unique short name (letters, no spaces)
+ *   track       "basics" (Touch Typing Basics) or "python" (Python & Tech).
+ *               Levels unlock one after another inside their own track.
+ *   targetWpm   speed needed for 3 stars (optional, default 25)
  *   name        title shown on the level card
  *   description one line shown under the title
  *   type        "words"    -> items are mixed and joined with spaces
@@ -32,10 +35,158 @@ function code(strings, ...values) {
 }
 
 const LEVELS = [
-  // ------------------------------------------------------------------ 1
+  // ================================================================
+  // TRACK 1: TOUCH TYPING BASICS (learn the keyboard row by row)
+  // ================================================================
+  {
+    id: "homerow",
+    track: "basics",
+    targetWpm: 18,
+    name: "Home Row",
+    description: "Rest your fingers on A S D F and J K L ;. Feel the bumps on F and J.",
+    type: "words",
+    items: [
+      ["asdf", "Left hand home keys. Pinky on A, index on F."],
+      ["jkl;", "Right hand home keys. Index on J, pinky on ;."],
+      ["fjfj", "Both index fingers. Feel the bumps on F and J."],
+      ["dkdk", "Both middle fingers."],
+      ["slsl", "Both ring fingers."],
+      ["a;a;", "Both pinkies."],
+      ["ghgh", "Index fingers stretch inward to G and H."],
+      ["flask", "Flask is a popular Python web framework."],
+      ["dash", "Dash is a Python library for data dashboards."],
+      ["hash", "hash() returns a number that identifies a value. Dicts use it."],
+      ["flag", "A boolean variable that marks whether something happened."],
+      ["lag", "A delay between an action and the response."],
+      ["glass", "Glass-box testing means testing with the code visible."],
+      ["salad", "Practise word: uses both hands evenly."],
+      ["add", "add() puts one item into a set."],
+      ["has", "Common in names like has_key or has_errors."],
+      ["ask", "Practise word for the left hand."],
+      ["fall", "Fall through: when code continues into the next case."],
+      ["half", "Half precision: a 16-bit floating-point number."],
+      ["shall", "Used in specifications: 'the system shall...'"],
+      ["flags", "Command-line options such as --help."],
+      ["alas", "Practise word: alternate A and L."],
+      ["jas", "Practise word: index, pinky, ring."],
+      ["lads", "Practise word: right ring finger to the left hand."],
+    ],
+  },
+  {
+    id: "toprow",
+    track: "basics",
+    targetWpm: 20,
+    name: "Top Row",
+    description: "Reach up to Q W E R T Y U I O P, then return to the home row.",
+    type: "words",
+    items: [
+      ["pip", "pip installs Python packages: pip install requests."],
+      ["type", "type() tells you what kind of object something is."],
+      ["tuple", "An ordered collection that can't be changed: (1, 2)."],
+      ["write", "file.write() saves text to a file."],
+      ["query", "A request for data, often to a database."],
+      ["route", "A URL path in a web app, e.g. /home."],
+      ["true", "Lowercase true is JSON. Python writes True."],
+      ["false", "Lowercase false is JSON. Python writes False."],
+      ["retry", "Try an action again after it fails."],
+      ["yield", "Gives one value from a generator, then pauses."],
+      ["sqlite", "SQLite: a small database built into Python (sqlite3)."],
+      ["while", "Loop while a condition is true."],
+      ["keys", "dict.keys() gives all the keys of a dictionary."],
+      ["split", "str.split() breaks text into a list."],
+      ["strip", "str.strip() removes spaces from the ends."],
+      ["upper", "str.upper() makes text UPPERCASE."],
+      ["path", "Where a file lives, e.g. docs/notes.txt."],
+      ["request", "A message a client sends to a server."],
+      ["elif", "Else-if: checks another condition."],
+      ["try", "Starts a block that may raise an error."],
+      ["iter", "iter() makes an iterator from a collection."],
+      ["output", "What a program produces."],
+      ["repo", "Short for repository: a project tracked by Git."],
+      ["get", "dict.get() looks up a key safely."],
+      ["key", "The name used to look up a value in a dict."],
+      ["self", "The current object inside a class."],
+    ],
+  },
+  {
+    id: "bottomrow",
+    track: "basics",
+    targetWpm: 20,
+    name: "Bottom Row",
+    description: "Curl down to Z X C V B N M , . / without looking.",
+    type: "words",
+    items: [
+      ["zip", "zip() pairs items from two lists."],
+      ["max", "max() returns the biggest value."],
+      ["min", "min() returns the smallest value."],
+      ["class", "Defines a blueprint for objects."],
+      ["lambda", "A tiny anonymous function."],
+      ["number", "A numeric value: int, float or complex."],
+      ["boolean", "True or False."],
+      ["index", "The position of an item. Python counts from 0."],
+      ["except", "Catches an error raised in a try block."],
+      ["continue", "Skips to the next loop round."],
+      ["break", "Leaves a loop immediately."],
+      ["binary", "Base-2 numbers: 0 and 1."],
+      ["vector", "A list of numbers with a direction, used in maths and ML."],
+      ["matrix", "A grid of numbers in rows and columns."],
+      ["numpy", "NumPy: Python's main library for fast number arrays."],
+      ["enum", "A set of named constant values."],
+      ["json", "Python module for reading and writing JSON data."],
+      ["cmd", "Short for command line."],
+      ["mean", "The average: sum divided by count."],
+      ["column", "A vertical slice of a table."],
+      ["combine", "To join things together."],
+      ["boxes", "Practise word for the bottom row."],
+      ["a, b", "A comma separates items."],
+      ["x.y", "A dot reaches an attribute: obj.name."],
+      ["a/b", "Slash is division in Python."],
+    ],
+  },
+  {
+    id: "numshift",
+    track: "basics",
+    targetWpm: 16,
+    name: "Numbers & Shift",
+    description: "Capital letters, digits and symbols. Shift with the opposite hand.",
+    type: "words",
+    items: [
+      ["True", "Capital T: hold Right Shift and press T with your left index."],
+      ["False", "Python's false value."],
+      ["None", "Python's 'nothing' value."],
+      ["x = 42", "Assign 42 to x."],
+      ["range(10)", "The numbers 0 to 9."],
+      ["PI = 3.14", "Constants are written in CAPITALS."],
+      ["Python 3.12", "A recent Python version."],
+      ["HTTP 404", "Status code meaning 'Not Found'."],
+      ["HTTP 200", "Status code meaning 'OK'."],
+      ["x[0]", "The first item of a list."],
+      ["print(\"Hi!\")", "Brackets and quotes need Shift."],
+      ["2 ** 8", "2 to the power of 8 is 256."],
+      ["@property", "A decorator that makes a method act like an attribute."],
+      ["# TODO", "A comment reminding you of unfinished work."],
+      ["a != b", "Not equal."],
+      ["UTF-8", "The most common text encoding."],
+      ["ASCII", "An old 7-bit character code: 'A' is 65."],
+      ["CPU", "Central Processing Unit: the computer's brain."],
+      ["RAM", "Random Access Memory: fast, temporary storage."],
+      ["$HOME", "An environment variable pointing to your home folder."],
+      ["100%", "Percent sign: Shift + 5."],
+      ["(a + b) * c", "Brackets change the order of operations."],
+      ["{1, 2, 3}", "A set of three numbers."],
+      ["Guido", "Guido van Rossum created Python in 1991."],
+      ["Ada", "Ada Lovelace wrote the first computer program, in the 1840s."],
+    ],
+  },
+
+  // ================================================================
+  // TRACK 2: PYTHON & TECH
+  // ================================================================
   {
     id: "basics",
-    name: "Home Row Hacker",
+    track: "python",
+    targetWpm: 22,
+    name: "Python Warm-up",
     description: "Short lowercase Python words to warm up your fingers.",
     type: "words",
     items: [
@@ -81,6 +232,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 2
   {
     id: "keywords",
+    track: "python",
+    targetWpm: 24,
     name: "Keyword Cadet",
     description: "Every reserved keyword in Python 3.",
     type: "words",
@@ -128,6 +281,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 3
   {
     id: "builtins",
+    track: "python",
+    targetWpm: 22,
     name: "Built-in Explorer",
     description: "Built-in functions and common methods, with brackets.",
     type: "words",
@@ -183,6 +338,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 4
   {
     id: "symbols",
+    track: "python",
+    targetWpm: 16,
     name: "Symbol Surgeon",
     description: "Brackets, operators and punctuation that code is made of.",
     type: "words",
@@ -231,6 +388,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 5
   {
     id: "vocab",
+    track: "python",
+    targetWpm: 26,
     name: "Tech Vocabulary",
     description: "Computer science and tech terms you will meet at university.",
     type: "words",
@@ -296,6 +455,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 6
   {
     id: "oneliners",
+    track: "python",
+    targetWpm: 22,
     name: "One-liner Ninja",
     description: "Full lines of real Python code.",
     type: "lines",
@@ -336,6 +497,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 7
   {
     id: "snippets",
+    track: "python",
+    targetWpm: 20,
     name: "Snippet Builder",
     description: "Short functions and classes, with indentation.",
     type: "snippets",
@@ -437,6 +600,8 @@ const LEVELS = [
   // ------------------------------------------------------------------ 8
   {
     id: "boss",
+    track: "python",
+    targetWpm: 20,
     name: "Boss Level",
     description: "Longer programs: classic algorithms and classes.",
     type: "snippets",

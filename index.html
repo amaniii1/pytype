@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PyType: Python Touch Typing</title>
-  <meta name="claude:search" content="A touch-typing trainer for learning Python and computer science terms. You type keywords, symbols, one-liners and full code snippets across eight unlockable levels while live WPM and accuracy are tracked. It has a dark code-editor look with a colour-coded on-screen keyboard showing which finger to use, similar to typing tutors like Typing.com or Monkeytype.">
+  <meta name="claude:search" content="A pastel touch-typing trainer for learning the keyboard, Python code and computer science terms. You work through two tracks of unlockable levels, earn one to three stars, and watch live WPM and accuracy, with a colour-coded keyboard and hands showing which finger to use. A stats page shows speed history, a key heatmap, streaks and badges, similar to TypingClub, Keybr or Monkeytype.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,31 +15,46 @@
     <button class="logo" id="homeBtn" title="Back to levels">
       <span class="logo-py">Py</span><span class="logo-type">Type</span><span class="cursor-blink">_</span>
     </button>
-    <div class="settings">
-      <label title="Show what each term means while you type it">
-        <input type="checkbox" id="optLearn" checked> Learn mode
-      </label>
-      <label title="Skip leading spaces after you press Enter">
-        <input type="checkbox" id="optIndent" checked> Auto-indent
-      </label>
-      <label title="Show the on-screen keyboard">
-        <input type="checkbox" id="optKeyboard" checked> Keyboard
-      </label>
+    <nav class="tabs">
+      <button class="tab active" data-view="menu">Levels</button>
+      <button class="tab" data-view="stats">Stats</button>
+    </nav>
+    <div class="top-right">
+      <span class="streak-pill" id="streakPill" title="Days in a row you've practised"></span>
+      <details class="settings">
+        <summary>Settings</summary>
+        <div class="settings-menu">
+          <label><input type="checkbox" id="optLearn"> <span><b>Learn mode</b><small>Explain each term as you type it</small></span></label>
+          <label><input type="checkbox" id="optKeyboard"> <span><b>Keyboard</b><small>Light up the next key</small></span></label>
+          <label><input type="checkbox" id="optHands"> <span><b>Hands guide</b><small>Show which finger to use</small></span></label>
+          <label><input type="checkbox" id="optIndent"> <span><b>Auto-indent</b><small>Skip leading spaces after Enter</small></span></label>
+          <label><input type="checkbox" id="optSound"> <span><b>Sounds</b><small>Soft key clicks and an error sound</small></span></label>
+        </div>
+      </details>
     </div>
   </header>
 
   <!-- ===================== LEVEL SELECT ===================== -->
   <main id="menuView">
-    <section class="intro">
-      <h1><span class="comment"># </span>Learn to touch type in Python</h1>
-      <p>Type real keywords, symbols and code. Score <strong>90% accuracy</strong> on a level to unlock the next one.</p>
+    <section class="hero">
+      <div>
+        <h1>Learn to touch type, in Python.</h1>
+        <p>Start with the keyboard basics, then type real keywords, symbols and code. Reach <b>90% accuracy</b> to pass a level, and go faster to earn all three stars.</p>
+      </div>
+      <div class="hero-stats" id="heroStats"></div>
     </section>
+
     <div class="mode-pick">
-      <span>Mode:</span>
+      <span>Mode</span>
       <button class="chip active" data-mode="round">Normal round</button>
       <button class="chip" data-mode="sprint">60-second sprint</button>
     </div>
-    <div class="level-grid" id="levelGrid"></div>
+
+    <div id="tracks"></div>
+
+    <h2 class="track-title">Extra practice</h2>
+    <div class="level-grid" id="extraGrid"></div>
+
     <footer class="menu-footer">
       <button class="link-btn" id="unlockAllBtn">Unlock all levels</button>
       <button class="link-btn" id="resetBtn">Reset progress</button>
@@ -51,19 +69,22 @@
         <div class="level-desc" id="levelDesc"></div>
       </div>
       <div class="stats">
-        <div class="stat"><span class="stat-val" id="statWpm">0</span><span class="stat-name">WPM</span></div>
-        <div class="stat"><span class="stat-val" id="statAcc">100%</span><span class="stat-name">Accuracy</span></div>
-        <div class="stat"><span class="stat-val" id="statErr">0</span><span class="stat-name">Errors</span></div>
-        <div class="stat"><span class="stat-val" id="statTime">0:00</span><span class="stat-name" id="statTimeName">Time</span></div>
+        <div class="stat s-wpm"><span class="stat-val" id="statWpm">0</span><span class="stat-name">WPM</span></div>
+        <div class="stat s-acc"><span class="stat-val" id="statAcc">100%</span><span class="stat-name">Accuracy</span></div>
+        <div class="stat s-err"><span class="stat-val" id="statErr">0</span><span class="stat-name">Errors</span></div>
+        <div class="stat s-time"><span class="stat-val" id="statTime">0:00</span><span class="stat-name" id="statTimeName">Time</span></div>
       </div>
     </div>
 
     <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
 
     <div class="editor">
-      <div class="editor-tabs"><span class="tab-dot"></span><span id="fileName">practice.py</span></div>
+      <div class="editor-tabs">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span id="fileName">practice.py</span>
+        <span class="start-hint" id="startHint">Start typing to begin</span>
+      </div>
       <pre class="text" id="text" tabindex="0"></pre>
-      <div class="start-hint" id="startHint">Start typing to begin ⌨️</div>
     </div>
 
     <div class="learn" id="learnPanel">
@@ -72,24 +93,62 @@
     </div>
 
     <div class="keyboard" id="keyboard"></div>
+    <div class="hands" id="hands"></div>
 
     <div class="shortcuts">
-      <kbd>Esc</kbd> restart · <kbd>Enter</kbd> new line · <kbd>Tab</kbd> indent · wrong keys turn red, so press the right one to continue
+      <kbd>Esc</kbd> restart · <kbd>Enter</kbd> new line · <kbd>Tab</kbd> indent · a wrong key turns pink, so press the right one to continue
     </div>
+  </main>
+
+  <!-- ===================== STATS ===================== -->
+  <main id="statsView" hidden>
+    <h1 class="page-title">Your progress</h1>
+    <div class="tiles" id="statTiles"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Speed over time</h2>
+        <span class="legend"><i class="lg-wpm"></i>WPM <i class="lg-acc"></i>Accuracy %</span>
+      </div>
+      <div class="fig"><svg id="historyChart"></svg></div>
+      <p class="empty" id="historyEmpty">Finish a few rounds to see your speed chart.</p>
+    </section>
+
+    <div class="two-col">
+      <section class="card">
+        <div class="card-head"><h2>Key heatmap</h2><span class="legend"><i class="lg-good"></i>accurate <i class="lg-bad"></i>often missed</span></div>
+        <div class="keyboard small" id="heatmap"></div>
+        <p class="empty small-note">Hover over a key to see its accuracy and speed.</p>
+      </section>
+      <section class="card">
+        <h2>Weakest keys</h2>
+        <div id="weakList"></div>
+        <button class="btn primary" id="smartFromStats">Practise weak keys</button>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Badges <span class="muted" id="badgeCount"></span></h2>
+      <div class="badges" id="badgeGrid"></div>
+    </section>
   </main>
 
   <!-- ===================== RESULTS ===================== -->
   <div class="overlay" id="resultsOverlay" hidden>
     <div class="modal">
+      <div class="big-stars" id="resStars"></div>
       <h2 id="resultTitle"></h2>
       <p class="result-sub" id="resultSub"></p>
       <div class="result-stats">
-        <div><span id="resWpm"></span><small>WPM</small></div>
-        <div><span id="resAcc"></span><small>Accuracy</small></div>
-        <div><span id="resErr"></span><small>Errors</small></div>
-        <div><span id="resTime"></span><small>Time</small></div>
+        <div class="s-wpm"><span id="resWpm"></span><small>WPM</small></div>
+        <div class="s-acc"><span id="resAcc"></span><small>Accuracy</small></div>
+        <div class="s-err"><span id="resErr"></span><small>Errors</small></div>
+        <div class="s-time"><span id="resTime"></span><small>Time</small></div>
       </div>
+      <div class="fig small-fig"><svg id="roundChart"></svg></div>
+      <p class="chart-note">Your speed during this round, second by second. Pink dots are mistakes.</p>
       <div class="missed" id="resMissed"></div>
+      <div class="new-badges" id="resBadges"></div>
       <div class="modal-actions">
         <button class="btn ghost" id="resMenu">Levels</button>
         <button class="btn" id="resRetry">Try again</button>
@@ -114,6 +173,8 @@
 
   <script src="data/levels.js"></script>
   <script src="js/keyboard.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/stats.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
