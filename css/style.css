@@ -269,6 +269,22 @@ main { max-width: 1040px; margin: 0 auto; padding: 28px max(4vw, 16px) 48px; }
 .badge-text b { display: block; font-size: .92rem; }
 .badge-text small { color: var(--muted); font-size: .78rem; line-height: 1.3; display: block; }
 
+/* ---------- share, install, notices, progress transfer ---------- */
+.top-btn { border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: .9rem; background: var(--lavender-deep); color: #fff; min-height: 36px; }
+.top-btn#installBtn { background: var(--panel-2); color: var(--ink); }
+.notice { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  background: var(--butter); color: var(--on-accent); border-radius: 16px; padding: 12px 18px; margin-bottom: 16px; }
+.notice .link-btn { color: var(--on-accent); font-weight: 800; }
+.card-text { color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
+.transfer { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.transfer h3 { font-size: .95rem; margin: 0 0 8px; }
+.transfer textarea { min-height: 90px; margin: 10px 0 8px; font-size: 13px; }
+.transfer #exportBox { margin-bottom: 0; }
+.form-msg { font-size: .88rem; color: var(--muted); margin: 6px 0 0; min-height: 1.3em; }
+.form-msg.good { color: var(--mint-deep); font-weight: 700; } .form-msg.bad { color: var(--pink-deep); font-weight: 700; }
+.share-row { display: flex; gap: 8px; }
+.share-row input { flex: 1; min-width: 0; font: 16px var(--mono); padding: 10px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); }
+
 /* ---------- charts ---------- */
 .fig { position: relative; height: 220px; }
 .fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -330,7 +346,7 @@ textarea {
   .keyboard.small { --k: 21px; }
   .text { font-size: 1.05rem; padding: 16px; }
   .result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .top-right { margin-left: 0; }
+  .top-right { margin-left: 0; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

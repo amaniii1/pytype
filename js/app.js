@@ -453,6 +453,10 @@
       if (e.key === "Escape") $("customOverlay").hidden = true;
       return;
     }
+    if (!$("shareOverlay").hidden) {
+      if (e.key === "Escape") $("shareOverlay").hidden = true;
+      return;
+    }
     if (!state || $("practiceView").hidden) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest && e.target.closest("details, input, textarea")) {
@@ -764,6 +768,150 @@
     saveProgress();
     renderMenu();
     renderStreak();
+  };
+
+  // =========================================================
+  // SHARING, INSTALLING & MOVING PROGRESS
+  // =========================================================
+  // The public address of the app. Change this if you rename your GitHub repository.
+  const PUBLIC_URL = "https://waleedibrahim888.github.io/pytype/";
+  const shareUrl = () =>
+    location.protocol === "https:" && location.hostname.endsWith("github.io")
+      ? location.origin + location.pathname
+      : PUBLIC_URL;
+
+  /** Copy text; falls back to selecting it so the user can press Ctrl+C. */
+  async function copyText(text, input) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      if (!input) return false;
+      input.focus();
+      input.select();
+      try { return document.execCommand("copy"); } catch { return false; }
+    }
+  }
+
+  // ----- share -----
+  $("shareBtn").onclick = () => {
+    $("shareLink").value = shareUrl();
+    $("shareMsg").textContent = "";
+    $("shareOverlay").hidden = false;
+    $("shareLink").select();
+  };
+  $("shareCopy").onclick = async () => {
+    const ok = await copyText($("shareLink").value, $("shareLink"));
+    $("shareMsg").textContent = ok ? "Link copied! Paste it in a chat or email." : "The link is selected: press Ctrl+C to copy it.";
+  };
+  $("shareClose").onclick = () => ($("shareOverlay").hidden = true);
+
+  // ----- install as an app (Chrome / Edge show this when the site is on https) -----
+  let installPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    $("installBtn").hidden = false;
+  });
+  $("installBtn").onclick = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    $("installBtn").hidden = true;
+  };
+  window.addEventListener("appinstalled", () => ($("installBtn").hidden = true));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* not allowed here: the app still works online */ });
+  }
+
+  // ----- phones and tablets without a keyboard -----
+  const noKeyboard = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+  if (noKeyboard && !progress.touchNoticeSeen) $("touchNotice").hidden = false;
+  $("touchNoticeClose").onclick = () => {
+    $("touchNotice").hidden = true;
+    progress.touchNoticeSeen = true;
+    saveProgress();
+  };
+
+  // ----- progress codes (move progress to another computer) -----
+  const CODE_PREFIX = "PYTYPE1:";
+
+  function encodeProgress() {
+    const { settings, ...data } = progress; // settings stay on each computer
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    let bin = "";
+    bytes.forEach((b) => (bin += String.fromCharCode(b)));
+    return CODE_PREFIX + btoa(bin);
+  }
+
+  /** Turn a code back into progress. Every value is checked, so a broken code can't harm the app. */
+  function decodeProgress(code) {
+    code = code.replace(/\s+/g, "");
+    if (!code.startsWith(CODE_PREFIX)) throw new Error("not a PyType code");
+    const bin = atob(code.slice(CODE_PREFIX.length));
+    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+    if (!raw || typeof raw !== "object") throw new Error("empty");
+    const num = (v) => (Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : 0);
+    const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+    const clean = structuredClone(DEFAULTS);
+    for (const [id, b] of Object.entries(obj(raw.best))) {
+      clean.best[String(id)] = { wpm: num(b.wpm), acc: Math.min(100, num(b.acc)), stars: Math.min(3, num(b.stars)) };
+    }
+    for (const [ch, k] of Object.entries(obj(raw.keys))) {
+      if (ch.length === 1) clean.keys[ch] = { n: num(k.n), miss: num(k.miss), ms: num(k.ms), timed: num(k.timed) };
+    }
+    clean.history = (Array.isArray(raw.history) ? raw.history : []).slice(-300).map((r) => ({
+      t: num(r.t), level: String(r.level), wpm: num(r.wpm), acc: Math.min(100, num(r.acc)),
+    }));
+    clean.days = (Array.isArray(raw.days) ? raw.days : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+    for (const b of Stats.BADGES) if (obj(raw.badges)[b.id]) clean.badges[b.id] = num(raw.badges[b.id]);
+    clean.rounds = num(raw.rounds);
+    clean.seconds = num(raw.seconds);
+    clean.custom = typeof raw.custom === "string" ? raw.custom : "";
+    clean.unlockAll = raw.unlockAll === true;
+    clean.mode = raw.mode === "sprint" ? "sprint" : "round";
+    return clean;
+  }
+
+  $("exportBtn").onclick = async () => {
+    const code = encodeProgress();
+    const box = $("exportBox");
+    box.value = code;
+    box.hidden = false;
+    const ok = await copyText(code, box);
+    $("exportMsg").textContent = ok
+      ? "Copied! Paste it somewhere safe, like an email to yourself."
+      : "Your code is selected below: press Ctrl+C to copy it.";
+  };
+
+  let importArmed = null;
+  $("importBtn").onclick = () => {
+    const msg = $("importMsg");
+    let data;
+    try {
+      data = decodeProgress($("importBox").value);
+    } catch {
+      msg.textContent = "That code doesn't look right. Copy the whole code, starting with PYTYPE1:";
+      msg.className = "form-msg bad";
+      return;
+    }
+    if (!importArmed) {
+      msg.textContent = "This replaces the progress on this computer. Click Load progress again to confirm.";
+      msg.className = "form-msg";
+      importArmed = setTimeout(() => (importArmed = null), 6000);
+      return;
+    }
+    clearTimeout(importArmed);
+    importArmed = null;
+    progress = { ...data, settings: progress.settings, touchNoticeSeen: progress.touchNoticeSeen };
+    saveProgress();
+    renderStats();
+    renderStreak();
+    $("importBox").value = "";
+    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    msg.textContent = `Progress loaded: ${plural(totalStars(), "star")} and ${plural(progress.rounds, "round")}.`;
+    msg.className = "form-msg good";
   };
 
   // ---------------- start ----------------

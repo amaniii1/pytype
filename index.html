@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PyType: Python Touch Typing</title>
   <meta name="claude:search" content="A pastel touch-typing trainer for learning the keyboard, Python code and computer science terms. You work through two tracks of unlockable levels, earn one to three stars, and watch live WPM and accuracy, with a colour-coded keyboard and hands showing which finger to use. A stats page shows speed history, a key heatmap, streaks and badges, similar to TypingClub, Keybr or Monkeytype.">
+  <meta name="description" content="Learn to touch type with real Python code and tech terms. Free, with 12 levels, stars, badges and stats.">
+  <meta name="theme-color" content="#ffb7cd">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Link previews (WhatsApp, Discord, Teams...). These need full web addresses. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PyType: Python Touch Typing">
+  <meta property="og:description" content="Learn to touch type with real Python code and tech terms. Free, with 12 levels, stars and badges.">
+  <meta property="og:url" content="https://waleedibrahim888.github.io/pytype/">
+  <meta property="og:image" content="https://waleedibrahim888.github.io/pytype/icons/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="artifact-thumbnail" href="icons/og.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
@@ -20,6 +36,8 @@
       <button class="tab" data-view="stats">Stats</button>
     </nav>
     <div class="top-right">
+      <button class="top-btn" id="installBtn" hidden title="Add PyType to your computer like an app">Install app</button>
+      <button class="top-btn" id="shareBtn" title="Share PyType with friends">Share</button>
       <span class="streak-pill" id="streakPill" title="Days in a row you've practised"></span>
       <details class="settings">
         <summary>Settings</summary>
@@ -36,6 +54,10 @@
 
   <!-- ===================== LEVEL SELECT ===================== -->
   <main id="menuView">
+    <div class="notice" id="touchNotice" hidden>
+      <span><b>PyType needs a keyboard.</b> Connect a keyboard to this device, or open the link on a computer. Use the Share button to send the link to yourself.</span>
+      <button class="link-btn" id="touchNoticeClose">Got it</button>
+    </div>
     <section class="hero">
       <div>
         <h1>Learn to touch type, in Python.</h1>
@@ -131,6 +153,25 @@
       <h2>Badges <span class="muted" id="badgeCount"></span></h2>
       <div class="badges" id="badgeGrid"></div>
     </section>
+
+    <section class="card">
+      <h2>Move your progress to another computer</h2>
+      <p class="card-text">Your stars and stats are saved in <b>this browser only</b>. To continue on another computer, copy your progress code here, send it to yourself (by email, for example), then paste it into PyType on the other computer.</p>
+      <div class="transfer">
+        <div>
+          <h3>1. On this computer</h3>
+          <button class="btn primary" id="exportBtn">Copy my progress code</button>
+          <textarea id="exportBox" readonly hidden spellcheck="false" aria-label="Your progress code"></textarea>
+          <p class="form-msg" id="exportMsg" role="status"></p>
+        </div>
+        <div>
+          <h3>2. On the other computer</h3>
+          <textarea id="importBox" spellcheck="false" placeholder="Paste a progress code here" aria-label="Paste a progress code"></textarea>
+          <button class="btn" id="importBtn">Load progress</button>
+          <p class="form-msg" id="importMsg" role="status"></p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ===================== RESULTS ===================== -->
@@ -155,6 +196,20 @@
         <button class="btn primary" id="resNext">Next level →</button>
       </div>
       <p class="modal-hint">Press <kbd>Enter</kbd> to continue</p>
+    </div>
+  </div>
+
+  <!-- ===================== SHARE ===================== -->
+  <div class="overlay" id="shareOverlay" hidden>
+    <div class="modal">
+      <h2>Share PyType</h2>
+      <p class="result-sub">Send this link to a friend, or to yourself to open on another computer.</p>
+      <div class="share-row">
+        <input id="shareLink" readonly aria-label="Link to PyType">
+        <button class="btn primary" id="shareCopy">Copy</button>
+      </div>
+      <p class="form-msg" id="shareMsg" role="status"></p>
+      <div class="modal-actions"><button class="btn ghost" id="shareClose">Close</button></div>
     </div>
   </div>
 

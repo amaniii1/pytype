@@ -7,9 +7,11 @@ A pastel touch-typing trainer where everything you type is a real tech or coding
 - **A speed graph and progress history**, like Monkeytype
 - **Real code with symbols and indentation**, like typing.io and SpeedCoder
 
+**▶ Use it here: https://waleedibrahim888.github.io/pytype/**
+
 ## How to use it
 
-Open `index.html` in any web browser (Chrome, Edge, Firefox, Safari). It needs no install.
+Open the link above in any web browser (Chrome, Edge, Firefox, Safari). You can also download this folder and open `index.html`.
 
 - Type the highlighted character. A wrong key turns pink, and you continue by pressing the right one.
 - The **keyboard** lights up the next key, and the **hands** show which finger to use. Each finger has its own colour.
@@ -21,7 +23,13 @@ Open `index.html` in any web browser (Chrome, Edge, Firefox, Safari). It needs n
 - **Stats** shows speed over time, a key heatmap, your weakest keys, streaks and badges.
 - Open **Settings** to turn Learn mode, the keyboard, hands, auto-indent and sounds on or off.
 
-Progress is saved in your browser (`localStorage`). The pastel night theme switches on automatically when your device is in dark mode.
+Progress is saved in your browser (`localStorage`). The night theme switches on automatically when your device is in dark mode.
+
+## Share it, install it, use it on another computer
+
+- **Share:** click **Share** at the top to copy the link. Pasting it in WhatsApp, Discord or Teams shows a preview picture.
+- **Install as an app:** in Chrome or Edge, click **Install app** at the top, or the install icon in the address bar. PyType gets its own window and icon, and it **works offline**.
+- **Move your progress:** progress is saved per browser. On the **Stats** page, click **Copy my progress code**, send it to yourself, and paste it into PyType on the other computer.
 
 ## Levels
 
@@ -50,14 +58,28 @@ Progress is saved in your browser (`localStorage`). The pastel night theme switc
 ## Project structure
 
 ```
-index.html        page layout (levels, practice, stats, pop-ups)
-css/style.css     pastel theme. All colours are variables at the top
-data/levels.js    ALL the practice content. Edit this to add levels
-js/app.js         typing engine, scoring, stats page, saving progress
-js/keyboard.js    on-screen keyboard, hands guide and heatmap
-js/stats.js       stars, badges, streaks, weak keys, charts
-js/sound.js       key click sounds (made in code, no audio files)
+index.html             page layout (levels, practice, stats, pop-ups)
+css/style.css          colour theme. All colours are variables at the top
+data/levels.js         ALL the practice content. Edit this to add levels
+js/app.js              typing engine, scoring, stats, sharing, saving progress
+js/keyboard.js         on-screen keyboard, hands guide and heatmap
+js/stats.js            stars, badges, streaks, weak keys, charts
+js/sound.js            key click sounds (made in code, no audio files)
+manifest.webmanifest   app name, icons and colours for installing
+sw.js                  service worker: makes PyType work offline
+icons/                 app icons and the link preview picture (og.png)
+tests/                 automatic checks (see below)
+.github/workflows/     runs the checks on GitHub after every change
 ```
+
+## Automatic checks (tests)
+
+The `tests` folder has small programs that check PyType still works. For example, they check that every word has an explanation, that the Basics levels only use keys taught so far, and that stars are given correctly.
+
+- **On GitHub:** they run by themselves after every change. Open the **Actions** tab to see a ✔ (all good) or ✖ (something broke).
+- **On your computer:** install [Node.js](https://nodejs.org), open a terminal in this folder and run `npm test`.
+
+If you add a new file to the app, also add it to the `FILES` list in `sw.js` and change `VERSION` there, so the offline copy stays up to date.
 
 ## Add your own level
 
@@ -98,7 +120,6 @@ All colours are CSS variables at the top of `css/style.css`. For example, change
 
 ## Ideas to build next
 
-- Make it installable as an app (PWA) that works offline
 - More languages (JavaScript, SQL, C)
 - More tech vocabulary levels (networking, databases, AI)
 - Typing games, such as falling words
