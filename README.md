@@ -1,6 +1,6 @@
 # PyType ⌨️🐍
 
-A pastel touch-typing trainer for learning the keyboard, Python code and tech terms. It's inspired by the best typing sites:
+A pastel touch-typing trainer where everything you type is a real tech or coding term: Python keywords, code and computer science vocabulary. It's inspired by the best typing sites:
 
 - **Stars, badges and a hands guide**, like TypingClub
 - **Per-key stats and adaptive practice of your weak keys**, like Keybr
@@ -100,5 +100,5 @@ All colours are CSS variables at the top of `css/style.css`. For example, change
 
 - Make it installable as an app (PWA) that works offline
 - More languages (JavaScript, SQL, C)
-- Lessons that unlock letters one at a time, like Keybr
+- More tech vocabulary levels (networking, databases, AI)
 - Typing games, such as falling words
