@@ -1,74 +1,35 @@
 /*
- * PyType main app: menus, typing engine, scoring, stats page and saved progress.
- * Content lives in data/levels.js. See also js/keyboard.js, js/stats.js, js/sound.js.
+ * PyType main app: pages, typing engine, scoring, statistics and settings.
+ *
+ *   data/levels.js   typing lessons (edit this to add words)
+ *   data/codelab.js  Code Lab exercises
+ *   js/lab.js        Code Lab and Playground
+ *   js/store.js      saving progress
+ *   js/stats.js      stars, badges, streaks, charts
+ *   js/keyboard.js   on-screen keyboard and hands
+ *   js/version.js    version number and What's new
  */
 (() => {
   const $ = (id) => document.getElementById(id);
 
-  // ---------------- settings ----------------
-  const PASS_ACCURACY = 90;    // % needed to pass a level
+  // ---------------- rules ----------------
+  const PASS_ACCURACY = 90;    // % needed to pass a lesson
   const SPRINT_SECONDS = 60;   // length of a sprint
-  const ROUND_SIZE = { words: 20, lines: 4, snippets: 1 }; // items per normal round
-  const STORE_KEY = "pytype-progress-v1";
-  const TRACKS = [
-    { id: "basics", name: "Touch Typing Basics", desc: "Learn where every key is, row by row." },
-    { id: "python", name: "Python & Tech", desc: "Keywords, symbols, vocabulary and real code." },
-  ];
-  LEVELS.forEach((l) => { l.track = l.track || "python"; });
+  const ROUND_SIZE = { words: 20, lines: 4, snippets: 1 }; // items in a normal round
+  const LENGTH = { short: 0.5, normal: 1, long: 2 };       // the "Round length" setting
 
-  // ---------------- saved progress ----------------
-  const DEFAULTS = {
-    best: {},            // levelId -> { wpm, acc, stars }
-    unlockAll: false,
-    custom: "",
-    keys: {},            // char -> { n: correct, miss, ms: total ms, timed: n timed }
-    history: [],         // [{ t, level, wpm, acc }]
-    days: [],            // ["2026-12-10", ...]
-    badges: {},          // badgeId -> timestamp earned
-    rounds: 0,
-    seconds: 0,
-    settings: { learn: true, indent: true, keyboard: true, hands: true, sound: false },
-    mode: "round",
-  };
-  let progress = loadProgress();
-
-  function loadProgress() {
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { /* no storage */ }
-    // upgrade data saved by the first version of PyType
-    if (typeof saved.unlocked === "number") {
-      if (saved.unlocked >= 8) saved.unlockAll = true;
-      for (const b of Object.values(saved.best || {})) if (b.stars == null) b.stars = b.passed ? 1 : 0;
-      delete saved.unlocked;
-    }
-    return { ...structuredClone(DEFAULTS), ...saved, settings: { ...DEFAULTS.settings, ...saved.settings } };
-  }
-  function saveProgress() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(progress));
-    } catch {
-      /* storage blocked (e.g. private mode): the app still works, progress just isn't saved */
-    }
-  }
+  let progress = Store.load();
+  const save = () => Store.save(progress);
 
   // ---------------- helpers ----------------
-  const normItem = (it) => (Array.isArray(it) ? { text: it[0], info: it[1] || "" } : it);
+  const normItem = (it) => (Array.isArray(it) ? { text: it[0], info: it[1] || "", ar: it[2] || "" } : { ar: "", info: "", ...it });
   const trackLevels = (track) => LEVELS.filter((l) => l.track === track);
+  const trackOf = (id) => TRACKS.find((t) => t.id === id);
   const starsOf = (id) => (progress.best[id] ? progress.best[id].stars || 0 : 0);
   const totalStars = () => LEVELS.reduce((s, l) => s + starsOf(l.id), 0);
   const keyName = (ch) => (ch === " " ? "space" : ch === "\n" ? "Enter" : ch === "\t" ? "Tab" : ch);
-
-  function isUnlocked(level) {
-    if (progress.unlockAll || !level.track) return true;
-    const list = trackLevels(level.track);
-    const i = list.indexOf(level);
-    return i <= 0 || starsOf(list[i - 1].id) > 0;
-  }
-
-  function nextLevel(level) {
-    const list = trackLevels(level.track);
-    return list[list.indexOf(level) + 1] || null;
-  }
+  const todaySeconds = () => progress.daySeconds[Stats.today()] || 0;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -83,12 +44,45 @@
     sec = Math.max(0, Math.round(sec));
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
   }
+  function fmtDuration(sec) {
+    const m = Math.round(sec / 60);
+    return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  }
+  function timeAgo(t) {
+    const s = (Date.now() - t) / 1000;
+    if (s < 60) return "just now";
+    if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+    if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+    const d = Math.floor(s / 86400);
+    return d === 1 ? "yesterday" : `${d} days ago`;
+  }
+  const starHTML = (n) => [1, 2, 3].map((i) => `<span class="star ${i <= n ? "on" : ""}">★</span>`).join("");
 
-  function starHTML(n) {
-    return [1, 2, 3].map((i) => `<span class="star ${i <= n ? "on" : ""}">★</span>`).join("");
+  /** Make an element from an HTML template, then fill in text safely with fill(). */
+  function el(html) {
+    const t = document.createElement("template");
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  }
+  function fill(root, map) {
+    for (const [sel, text] of Object.entries(map)) {
+      const node = root.querySelector(sel);
+      if (node) node.textContent = text;
+    }
+    return root;
   }
 
-  // ---------------- special levels ----------------
+  function levelName(id) {
+    const l = LEVELS.find((x) => x.id === id);
+    if (l) return l.name;
+    if (id && id.startsWith("lab-")) {
+      const ex = CODELAB.find((e) => "lab-" + e.id === id);
+      return ex ? `Code Lab: ${ex.title}` : "Code Lab";
+    }
+    return { smart: "Smart Practice", mix: "Random Mix", custom: "Your Own Text", dict: "Dictionary words" }[id] || id;
+  }
+
+  // ---------------- special lessons ----------------
   function customLevel() {
     const items = progress.custom
       .split("\n")
@@ -98,136 +92,110 @@
         const [text, info] = l.split(" :: ");
         return [text, info || ""];
       });
-    return {
-      id: "custom", name: "Your Own Text", type: "lines", targetWpm: 25,
-      description: "Your lecture terms or code, one item per line.", items,
-    };
+    return { id: "custom", name: "Your Own Text", type: "lines", targetWpm: 25, description: "Your lecture terms or code, one item per line.", items };
   }
 
-  /** Smart practice: like keybr, build a round full of the keys you miss or type slowly. */
+  /** Smart Practice: a round full of the keys you miss or type slowly (like keybr). */
   function smartLevel() {
     const weak = Stats.weakKeys(progress.keys, 4).map((w) => w.ch);
     const pool = [];
     for (const lvl of LEVELS) {
-      if (!isUnlocked(lvl) || lvl.type === "snippets") continue;
+      if (lvl.type === "snippets") continue;
       for (const raw of lvl.items) {
         const it = normItem(raw);
         const hits = weak.filter((c) => it.text.includes(c)).length;
-        if (hits) for (let i = 0; i < hits; i++) pool.push(raw); // more weak keys = more likely
+        for (let i = 0; i < hits; i++) pool.push(raw); // more weak keys = more likely
       }
     }
     return {
       id: "smart", name: "Smart Practice", type: "words", targetWpm: 25, weak,
-      description: weak.length ? `Focus keys: ${weak.map(keyName).join("  ")}` : "",
-      items: pool,
+      description: weak.length ? `Focus keys: ${weak.map(keyName).join("  ")}` : "", items: pool,
     };
   }
 
-  // ---------------- state ----------------
-  let state = null;     // the current round
-  let current = null;   // the level being played (object)
+  /** Random Mix: words from every lesson, shuffled together. */
+  function mixLevel() {
+    const items = LEVELS.filter((l) => l.type === "words").flatMap((l) => l.items);
+    return { id: "mix", name: "Random Mix", type: "words", targetWpm: 24, description: "Words from every lesson, mixed together.", items };
+  }
+
+  // ---------------- dictionary entries (every word from the word lessons) ----------------
+  const DICT = (() => {
+    const seen = new Set();
+    const list = [];
+    for (const lvl of LEVELS.filter((l) => l.type === "words")) {
+      for (const raw of lvl.items) {
+        const it = normItem(raw);
+        const key = it.text.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push({ text: it.text, en: it.info, ar: it.ar, track: lvl.track, lesson: lvl.name });
+      }
+    }
+    // words that start with a letter first (A to Z), then symbols
+    const isWord = (t) => /^[a-z_]/i.test(t);
+    return list.sort((a, b) => (isWord(b.text) - isWord(a.text)) || a.text.localeCompare(b.text, "en", { sensitivity: "base" }));
+  })();
 
   // =========================================================
-  // VIEWS
+  // APPEARANCE
   // =========================================================
-  function showView(name) {
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  function applyAppearance() {
+    const s = progress.settings;
+    const root = document.documentElement;
+    root.dataset.theme = s.theme === "system" ? (darkQuery.matches ? "dark" : "light") : s.theme;
+    root.dataset.accent = s.accent;
+    root.dataset.size = s.size;
+    root.dataset.lang = s.lang;
+    $("keyboard").hidden = !s.keyboard;
+    $("hands").hidden = !s.hands;
+  }
+  darkQuery.addEventListener("change", applyAppearance);
+
+  // =========================================================
+  // NAVIGATION
+  // =========================================================
+  const VIEWS = ["home", "lessons", "lab", "play", "dict", "stats", "practice"];
+  let view = "home";
+  let returnTo = "lessons"; // where the Back button in practice goes
+
+  function go(name, { fromHash = false } = {}) {
+    if (!VIEWS.includes(name) || (name === "practice" && !state)) name = "home";
     if (state) stopTimer();
     if (name !== "practice") state = null;
-    $("menuView").hidden = name !== "menu";
-    $("practiceView").hidden = name !== "practice";
-    $("statsView").hidden = name !== "stats";
-    $("resultsOverlay").hidden = true;
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === name));
-    if (name === "menu") renderMenu();
+    view = name;
+    for (const v of VIEWS) $(v + "View").hidden = v !== name;
+    for (const o of ["resultsOverlay"]) $(o).hidden = true;
+    document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.go === (name === "practice" ? returnTo : name)));
+    if (name === "home") renderHome();
+    if (name === "lessons") renderLessons();
+    if (name === "lab") Lab.render();
+    if (name === "dict") renderDict();
     if (name === "stats") renderStats();
+    if (name === "play") setTimeout(() => $("playCode").focus(), 0);
     renderStreak();
+    if (name !== "practice" && !fromHash && location.hash.slice(1) !== name) {
+      history.pushState(null, "", "#" + name);
+    }
     window.scrollTo(0, 0);
   }
-  document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => showView(t.dataset.view)));
-  $("homeBtn").onclick = () => showView("menu");
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (b) go(b.dataset.go);
+  });
+  window.addEventListener("popstate", () => go(location.hash.slice(1) || "home", { fromHash: true }));
 
   function renderStreak() {
     const s = Stats.streak(progress.days);
-    $("streakPill").textContent = s ? `${s}-day streak` : "Start a streak";
+    $("streakPill").innerHTML = `<span class="flame">${s ? "🔥" : "✨"}</span><span></span>`;
+    $("streakPill").lastChild.textContent = s ? `${plural(s, "day")} streak` : "Start a streak today";
     $("streakPill").classList.toggle("on", s > 0);
   }
 
   // =========================================================
-  // MENU
+  // HOME
   // =========================================================
-  function renderMenu() {
-    const avg = recentAvg();
-    $("heroStats").innerHTML = `
-      <div><b>${totalStars()}<small>/${LEVELS.length * 3}</small></b><span>stars</span></div>
-      <div><b>${avg ? avg.wpm : "–"}</b><span>avg WPM</span></div>
-      <div><b>${avg ? avg.acc + "%" : "–"}</b><span>avg accuracy</span></div>`;
-
-    const tracks = $("tracks");
-    tracks.innerHTML = "";
-    for (const track of TRACKS) {
-      const list = trackLevels(track.id);
-      const done = list.filter((l) => starsOf(l.id)).length;
-      const head = document.createElement("div");
-      head.className = "track-head";
-      head.innerHTML = `<h2 class="track-title"></h2><span class="track-meta">${done}/${list.length} passed</span>`;
-      head.querySelector("h2").textContent = track.name;
-      const desc = document.createElement("p");
-      desc.className = "track-desc";
-      desc.textContent = track.desc;
-      const grid = document.createElement("div");
-      grid.className = `level-grid track-${track.id}`;
-      list.forEach((lvl, i) => {
-        const best = progress.best[lvl.id];
-        grid.appendChild(card({
-          tag: `Level ${i + 1}`, name: lvl.name, desc: lvl.description,
-          foot: best ? `best ${best.wpm} wpm · ${best.acc}%` : "not played yet",
-          stars: starsOf(lvl.id), locked: !isUnlocked(lvl),
-          onClick: () => startLevel(lvl),
-        }));
-      });
-      tracks.append(head, desc, grid);
-    }
-
-    const extra = $("extraGrid");
-    extra.innerHTML = "";
-    const smart = smartLevel();
-    const smartReady = smart.weak.length > 0 && smart.items.length > 0;
-    extra.appendChild(card({
-      tag: "Adaptive", name: "Smart Practice", extra: "smart",
-      desc: smartReady ? `Drills the keys you find hardest right now: ${smart.weak.map(keyName).join(" ")}`
-        : "Play a couple of rounds first. Then this drills the keys you miss most.",
-      foot: progress.best.smart ? `best ${progress.best.smart.wpm} wpm` : "learns from your typing",
-      locked: !smartReady, lockText: "needs data",
-      onClick: () => startLevel(smartLevel()),
-    }));
-    extra.appendChild(card({
-      tag: "Custom", name: "Your Own Text", extra: "custom",
-      desc: "Practise terms from your lectures or your own code.",
-      foot: progress.best.custom ? `best ${progress.best.custom.wpm} wpm` : "paste anything",
-      onClick: openCustom,
-    }));
-
-    document.querySelectorAll(".chip").forEach((c) =>
-      c.classList.toggle("active", c.dataset.mode === progress.mode));
-  }
-
-  function card({ tag, name, desc, foot, stars, locked, lockText, extra, onClick }) {
-    const b = document.createElement("button");
-    b.className = "level-card" + (extra ? " " + extra : "") + (locked ? " locked" : "");
-    b.disabled = !!locked;
-    b.innerHTML = `
-      <span class="card-top"><span class="level-tag"></span>${stars != null ? `<span class="stars">${starHTML(stars)}</span>` : ""}</span>
-      <span class="level-name"></span>
-      <span class="level-desc-sm"></span>
-      <span class="level-foot"></span>`;
-    b.querySelector(".level-tag").textContent = locked ? `${tag} · ${lockText || "locked"}` : tag;
-    b.querySelector(".level-name").textContent = name;
-    b.querySelector(".level-desc-sm").textContent = desc;
-    b.querySelector(".level-foot").textContent = locked && !lockText ? "pass the level before to unlock" : foot;
-    b.addEventListener("click", onClick);
-    return b;
-  }
-
   function recentAvg(n = 10) {
     const h = progress.history.slice(-n);
     if (!h.length) return null;
@@ -236,6 +204,236 @@
       acc: Math.round(h.reduce((s, r) => s + r.acc, 0) / h.length),
     };
   }
+
+  function ringSVG(fraction) {
+    const r = 34, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, fraction));
+    return `<svg viewBox="0 0 84 84" class="ring-svg"><circle class="ring-bg" cx="42" cy="42" r="${r}"/>${f > 0 ? `<circle class="ring-fg" cx="42" cy="42" r="${r}" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 42 42)"/>` : ""}</svg><span class="ring-num">${Math.round(f * 100)}%</span>`;
+  }
+
+  /** A grid of days, like GitHub's contribution graph. Colour = minutes vs. daily goal. */
+  function renderCalendar(box, weeks) {
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(start.getDate() - start.getDay() - (weeks - 1) * 7); // a Sunday
+    const goal = progress.settings.goal * 60;
+    const days = new Set(progress.days);
+    let html = "";
+    for (const d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+      const key = Stats.today(d);
+      const secs = progress.daySeconds[key] || (days.has(key) ? 30 : 0);
+      const r = secs / goal;
+      const lvl = !secs ? 0 : r >= 1 ? 4 : r >= 0.66 ? 3 : r >= 0.33 ? 2 : 1;
+      const label = `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}: ${secs ? fmtDuration(Math.max(60, secs)) : "no practice"}`;
+      html += `<i class="c${lvl}${key === Stats.today() ? " today" : ""}" title="${label}"></i>`;
+    }
+    box.innerHTML = html;
+  }
+
+  function renderHome() {
+    const now = new Date();
+    $("homeDate").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+    const name = progress.settings.name.trim();
+    const hour = now.getHours();
+    const hello = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    $("homeGreeting").textContent = progress.rounds ? `${hello}${name ? ", " + name : ""}` : `Welcome to PyType${name ? ", " + name : ""}`;
+
+    // daily goal
+    const goal = progress.settings.goal * 60;
+    const done = todaySeconds();
+    $("goalRing").innerHTML = ringSVG(done / goal);
+    $("goalText").textContent = done >= goal
+      ? `Goal reached: ${fmtDuration(done)} today. Well done!`
+      : `${fmtDuration(done)} of ${progress.settings.goal} min today. ${fmtDuration(goal - done)} to go.`;
+
+    const streak = Stats.streak(progress.days);
+    $("dashStreak").textContent = streak;
+    $("dashStreakSub").textContent = streak === 1 ? "day in a row" : "days in a row";
+    const avg = recentAvg();
+    $("dashWpm").textContent = avg ? avg.wpm : "–";
+    $("dashAcc").textContent = avg ? avg.acc + "%" : "–";
+
+    // continue / start
+    const card = $("continueCard");
+    const last = LEVELS.find((l) => l.id === progress.lastLesson);
+    const suggested = LEVELS.find((l) => !starsOf(l.id));
+    if (!progress.rounds) {
+      card.innerHTML = "";
+      card.append(el(`<div><p class="eyebrow">New here? Start with the basics</p><h2>Home Row</h2>
+        <p class="muted">Put your fingers on <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd> and <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>;</kbd>. The keyboard on screen shows which finger to use. Already know the keyboard? Jump straight to Python.</p>
+        <div class="row-btns"><button class="btn primary" data-start="homerow">Start Home Row</button><button class="btn" data-start="basics">Python Warm-up</button></div></div>`));
+    } else {
+      const lesson = last || suggested || LEVELS[0];
+      const best = progress.best[lesson.id];
+      card.innerHTML = "";
+      const c = el(`<div><p class="eyebrow">Continue where you left off</p><h2></h2><p class="muted desc"></p>
+        <p class="best"><span class="stars"></span> <span class="muted best-text"></span></p>
+        <div class="row-btns"><button class="btn primary">Continue</button></div></div>`);
+      fill(c, { "h2": lesson.name, ".desc": lesson.description, ".best-text": best ? `best ${best.wpm} WPM · ${best.acc}%` : "not passed yet" });
+      c.querySelector(".stars").innerHTML = starHTML(starsOf(lesson.id));
+      c.querySelector(".btn").dataset.start = lesson.id;
+      if (suggested && suggested !== lesson) {
+        const b = el(`<button class="btn"></button>`);
+        b.textContent = `Next: ${suggested.name}`;
+        b.dataset.start = suggested.id;
+        c.querySelector(".row-btns").append(b);
+      }
+      card.append(c);
+    }
+
+    // word of the day: the same word all day, a new one tomorrow
+    const dayNum = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const w = DICT[(dayNum * 7919) % DICT.length];
+    const wd = $("wordOfDay");
+    wd.innerHTML = "";
+    wd.append(fill(el(`<div><p class="eyebrow">Word of the day</p><code class="wotd-term"></code><p class="en"></p><p class="ar" dir="rtl" lang="ar"></p><p class="muted small from"></p></div>`),
+      { ".wotd-term": w.text, ".en": w.en, ".ar": w.ar, ".from": `From the lesson "${w.lesson}"` }));
+
+    // quick start
+    const q = $("quickGrid");
+    q.innerHTML = "";
+    const smart = smartLevel();
+    const smartReady = smart.weak.length > 0 && smart.items.length > 0;
+    const nextEx = Lab.nextExercise();
+    const quick = [
+      { icon: "🧪", title: "Code Lab", text: nextEx ? `Next: ${nextEx.title}` : "All exercises done. Try them again!", go: () => Lab.open(nextEx || CODELAB[0]) },
+      { icon: "▶", title: "Playground", text: "Write and run your own Python code.", go: () => go("play") },
+      { icon: "🎯", title: "Smart Practice", text: smartReady ? `Drills your weakest keys: ${smart.weak.map(keyName).join(" ")}` : "Play a few rounds first, then this drills your weakest keys.", go: () => startLevel(smartLevel()), off: !smartReady },
+      { icon: "🔀", title: "Random Mix", text: "Words from every lesson, mixed together.", go: () => startLevel(mixLevel()) },
+      { icon: "✍", title: "Your Own Text", text: "Practise terms from your lectures.", go: openCustom },
+    ];
+    for (const item of quick) {
+      const b = fill(el(`<button class="quick-card"><span class="q-icon"></span><b></b><small></small></button>`), { ".q-icon": item.icon, "b": item.title, "small": item.text });
+      b.disabled = !!item.off;
+      b.onclick = item.go;
+      q.append(b);
+    }
+
+    renderCalendar($("homeCalendar"), 18);
+    const activeDays = Object.keys(progress.daySeconds).length || progress.days.length;
+    $("calendarNote").textContent = activeDays ? `You've practised on ${plural(activeDays, "day")}. Darker squares mean more practice.` : "Each square is a day. Practise to fill them in!";
+
+    const recent = progress.history.slice(-5).reverse();
+    $("recentList").innerHTML = recent.length ? "" : `<p class="empty">Your finished rounds will appear here.</p>`;
+    for (const r of recent) {
+      $("recentList").append(fill(el(`<div class="recent-row"><span class="r-name"></span><span class="r-num"></span><span class="muted r-when"></span></div>`),
+        { ".r-name": levelName(r.level), ".r-num": `${r.wpm} WPM · ${r.acc}%`, ".r-when": timeAgo(r.t) }));
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-start]");
+    if (!b) return;
+    const lvl = LEVELS.find((l) => l.id === b.dataset.start);
+    if (lvl) startLevel(lvl);
+  });
+  $("goalChange").onclick = () => openSettings();
+
+  // =========================================================
+  // LESSONS
+  // =========================================================
+  let trackFilter = "all";
+  function renderLessons() {
+    const chips = $("trackFilter");
+    chips.innerHTML = "";
+    for (const t of [{ id: "all", name: "All topics" }, ...TRACKS]) {
+      const b = el(`<button class="chip"></button>`);
+      b.textContent = t.name;
+      b.classList.toggle("active", t.id === trackFilter);
+      b.onclick = () => { trackFilter = t.id; renderLessons(); };
+      chips.append(b);
+    }
+    document.querySelectorAll("#lessonsView .segmented button").forEach((b) => b.classList.toggle("active", b.dataset.mode === progress.mode));
+
+    const query = $("lessonSearch").value.trim().toLowerCase();
+    const matches = (l) => !query || [l.name, l.description, ...l.items.map((i) => normItem(i).text)].some((s) => s.toLowerCase().includes(query));
+    const box = $("tracks");
+    box.innerHTML = "";
+    const typeLabel = { words: "Words", lines: "Lines of code", snippets: "Programs" };
+    for (const track of TRACKS) {
+      if (trackFilter !== "all" && trackFilter !== track.id) continue;
+      const list = trackLevels(track.id).filter(matches);
+      if (!list.length) continue;
+      const all = trackLevels(track.id);
+      const sec = fill(el(`<section class="track"><div class="track-head"><div><h2></h2><span class="ar" dir="rtl" lang="ar"></span></div><span class="muted track-meta"></span></div><p class="muted track-desc"></p><div class="lesson-grid"></div></section>`),
+        { "h2": track.name, ".ar": track.ar, ".track-meta": `${all.filter((l) => starsOf(l.id)).length}/${all.length} passed · ${all.reduce((s, l) => s + starsOf(l.id), 0)}/${all.length * 3} stars`, ".track-desc": track.desc });
+      const grid = sec.querySelector(".lesson-grid");
+      for (const lvl of list) {
+        const best = progress.best[lvl.id];
+        grid.append(lessonCard({
+          tag: `${all.indexOf(lvl) + 1} · ${typeLabel[lvl.type]}`, name: lvl.name, desc: lvl.description,
+          foot: best ? `best ${best.wpm} WPM · ${best.acc}%` : `${lvl.items.length} items`,
+          stars: starsOf(lvl.id), track: lvl.track, onClick: () => startLevel(lvl),
+        }));
+      }
+      box.append(sec);
+    }
+    if (!box.children.length) box.innerHTML = `<p class="empty">No lessons match "${query.replace(/[<>&"]/g, "")}".</p>`;
+
+    const extra = $("extraGrid");
+    extra.innerHTML = "";
+    const smart = smartLevel();
+    const smartReady = smart.weak.length > 0 && smart.items.length > 0;
+    extra.append(lessonCard({
+      tag: "Adaptive", name: "Smart Practice", track: "extra",
+      desc: smartReady ? `Drills the keys you find hardest right now: ${smart.weak.map(keyName).join(" ")}` : "Play a couple of rounds first. Then this drills the keys you miss most.",
+      foot: progress.best.smart ? `best ${progress.best.smart.wpm} WPM` : "learns from your typing", off: !smartReady,
+      onClick: () => startLevel(smartLevel()),
+    }));
+    extra.append(lessonCard({
+      tag: "Shuffle", name: "Random Mix", track: "extra", desc: "Words from every lesson, mixed together.",
+      foot: progress.best.mix ? `best ${progress.best.mix.wpm} WPM` : `${mixLevel().items.length} words`, onClick: () => startLevel(mixLevel()),
+    }));
+    extra.append(lessonCard({
+      tag: "Custom", name: "Your Own Text", track: "extra", desc: "Practise terms from your lectures or your own code.",
+      foot: progress.best.custom ? `best ${progress.best.custom.wpm} WPM` : "paste anything", onClick: openCustom,
+    }));
+  }
+
+  function lessonCard({ tag, name, desc, foot, stars, track, off, onClick }) {
+    const b = fill(el(`<button class="lesson-card t-${track}"><span class="card-top"><span class="tag"></span><span class="stars"></span></span><span class="l-name"></span><span class="l-desc"></span><span class="l-foot"></span></button>`),
+      { ".tag": tag, ".l-name": name, ".l-desc": desc, ".l-foot": foot });
+    if (stars != null) b.querySelector(".stars").innerHTML = starHTML(stars);
+    b.disabled = !!off;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  $("lessonSearch").addEventListener("input", renderLessons);
+  document.querySelectorAll("#lessonsView .segmented button").forEach((b) =>
+    b.addEventListener("click", () => { progress.mode = b.dataset.mode; save(); renderLessons(); }));
+
+  // =========================================================
+  // DICTIONARY
+  // =========================================================
+  let dictFilter = "all";
+  let dictShown = [];
+  function renderDict() {
+    const chips = $("dictFilter");
+    chips.innerHTML = "";
+    for (const t of [{ id: "all", name: "All" }, ...TRACKS]) {
+      const b = el(`<button class="chip"></button>`);
+      b.textContent = t.name;
+      b.classList.toggle("active", t.id === dictFilter);
+      b.onclick = () => { dictFilter = t.id; renderDict(); };
+      chips.append(b);
+    }
+    const q = $("dictSearch").value.trim().toLowerCase();
+    dictShown = DICT.filter((d) => (dictFilter === "all" || d.track === dictFilter)
+      && (!q || d.text.toLowerCase().includes(q) || d.en.toLowerCase().includes(q) || d.ar.includes(q)));
+    $("dictCount").textContent = `${plural(dictShown.length, "word")}`;
+    $("dictPractise").disabled = !dictShown.length;
+    const list = $("dictList");
+    list.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    for (const d of dictShown) {
+      frag.append(fill(el(`<article class="dict-card"><div class="dict-top"><code></code><span class="tag"></span></div><p class="en"></p><p class="ar" dir="rtl" lang="ar"></p></article>`),
+        { "code": d.text, ".tag": trackOf(d.track).name, ".en": d.en, ".ar": d.ar }));
+    }
+    list.append(frag);
+  }
+  $("dictSearch").addEventListener("input", renderDict);
+  $("dictPractise").onclick = () => {
+    if (!dictShown.length) return;
+    startLevel({ id: "dict", name: "Dictionary words", type: "words", targetWpm: 22, description: `${plural(dictShown.length, "word")} from the Dictionary.`, items: dictShown.map((d) => [d.text, d.en, d.ar]) });
+  };
 
   // =========================================================
   // CUSTOM TEXT
@@ -248,7 +446,7 @@
   $("customCancel").onclick = () => ($("customOverlay").hidden = true);
   $("customStart").onclick = () => {
     progress.custom = $("customText").value;
-    saveProgress();
+    save();
     if (!customLevel().items.length) return $("customText").focus();
     $("customOverlay").hidden = true;
     startLevel(customLevel());
@@ -260,8 +458,10 @@
   /** Pick random items and join them into one text, remembering where each item sits. */
   function buildText(level, sprint) {
     const items = level.items.map(normItem);
+    if (level.lab) return { text: items[0].text, segments: [{ start: 0, end: items[0].text.length, item: items[0] }] };
     const sep = level.type === "words" ? " " : "\n";
-    const roundSize = ROUND_SIZE[level.type] || 4;
+    const mult = LENGTH[progress.settings.length] || 1;
+    const roundSize = Math.max(1, Math.round((ROUND_SIZE[level.type] || 4) * (level.type === "snippets" ? Math.max(1, mult) : mult)));
     // A sprint needs more text than anyone can type in 60 seconds.
     const isEnough = (count, text) => (sprint ? text.length >= 2500 : count >= roundSize);
     let pool = shuffle(items);
@@ -280,11 +480,16 @@
     return { text, segments };
   }
 
+  let state = null;   // the current round
+  let current = null; // the lesson being played
+
   function startLevel(level) {
-    if (!level.items.length) return;
+    if (!level || !level.items.length) return;
     stopTimer(); // stop the previous round's timer before replacing it
+    if (view !== "practice") returnTo = level.lab ? "lab" : view === "home" ? "home" : view;
+    if (level.lab) returnTo = "lab";
     current = level;
-    const sprint = progress.mode === "sprint";
+    const sprint = progress.mode === "sprint" && !level.lab;
     const { text, segments } = buildText(level, sprint);
 
     state = {
@@ -295,19 +500,25 @@
       keys: {}, lastCorrect: 0, samples: [], sampleErr: [], errSince: 0,
     };
 
-    showView("practice");
-    const idx = trackLevels(level.track).indexOf(level);
-    const trackName = TRACKS.find((t) => t.id === level.track);
-    $("levelLabel").textContent = idx >= 0 ? `${trackName.name} · Level ${idx + 1}: ${level.name}` : level.name;
-    $("levelDesc").textContent = level.description + (sprint ? " · 60-second sprint" : "");
-    $("fileName").textContent = level.type === "snippets" ? `${level.id}.py` : `${level.id}.txt`;
+    go("practice");
+    const track = trackOf(level.track);
+    const idx = track ? trackLevels(level.track).indexOf(level) : -1;
+    $("levelCrumb").textContent = level.lab ? `Code Lab · ${LAB_UNITS.find((u) => u.id === level.lab.unit).name}` : track ? `${track.name} · Lesson ${idx + 1}` : "Extra practice";
+    $("levelLabel").textContent = level.name;
+    $("levelDesc").textContent = level.lab ? "Type the code below. Then you'll guess what it prints." : level.description + (sprint ? " · 60-second sprint" : "");
+    $("fileName").textContent = level.lab ? "main.py" : level.type === "words" ? `${level.id}.txt` : `${level.id}.py`;
     $("statTimeName").textContent = sprint ? "Left" : "Time";
     $("startHint").hidden = false;
+    $("shortcuts").hidden = false;
+    $("labPanel").hidden = true;
+    $("labIntro").hidden = !level.lab;
+    applyAppearance(); // shows the keyboard and hands again after a Code Lab result
+    if (level.lab) Lab.prepare(level);
 
     renderText();
     updateCursor();
     updateStats();
-    $("text").focus();
+    $("text").focus({ preventScroll: true });
   }
 
   // =========================================================
@@ -346,9 +557,7 @@
       // keep the cursor visible inside the scroll box
       const box = $("text");
       const top = s.offsetTop - box.offsetTop;
-      if (top > box.scrollTop + box.clientHeight - 70 || top < box.scrollTop) {
-        box.scrollTop = Math.max(0, top - 60);
-      }
+      if (top > box.scrollTop + box.clientHeight - 70 || top < box.scrollTop) box.scrollTop = Math.max(0, top - 60);
       Keyboard.highlight(state.text[state.pos]);
     } else {
       Keyboard.clear();
@@ -361,8 +570,8 @@
 
   function updateLearn() {
     const panel = $("learnPanel");
-    panel.hidden = !progress.settings.learn;
-    if (!progress.settings.learn) return;
+    panel.hidden = !progress.settings.learn || state.finished;
+    if (panel.hidden) return;
     const idx = state.segments.findIndex((s) => state.pos >= s.start && state.pos <= s.end);
     if (idx === state.segIndex || idx === -1) return;
     state.segIndex = idx;
@@ -370,6 +579,7 @@
     const firstLine = item.text.split("\n")[0];
     $("learnTerm").textContent = item.text.includes("\n") ? firstLine + " …" : item.text;
     $("learnInfo").textContent = item.info || "";
+    $("learnAr").textContent = item.ar || "";
   }
 
   // =========================================================
@@ -438,30 +648,28 @@
   }
 
   document.addEventListener("keydown", (e) => {
-    // results screen shortcuts
+    // pop-up windows first
     if (!$("resultsOverlay").hidden) {
       if (e.key === "Enter") {
         e.preventDefault();
         const next = $("resNext");
-        (next.hidden || next.disabled ? $("resRetry") : next).click();
+        (next.hidden ? $("resRetry") : next).click();
       } else if (e.key === "Escape") {
         $("resRetry").click();
       }
       return;
     }
-    if (!$("customOverlay").hidden) {
-      if (e.key === "Escape") $("customOverlay").hidden = true;
-      return;
+    for (const id of ["settingsOverlay", "newsOverlay", "shareOverlay", "customOverlay"]) {
+      if (!$(id).hidden) {
+        if (e.key === "Escape") closeOverlay(id);
+        return;
+      }
     }
-    if (!$("shareOverlay").hidden) {
-      if (e.key === "Escape") $("shareOverlay").hidden = true;
-      return;
-    }
-    if (!state || $("practiceView").hidden) return;
+    if (view !== "practice" || !state) return;
+    if (Lab.handleKey(e)) return;
+    if (state.finished) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest && e.target.closest("details, input, textarea")) {
-      document.querySelector("details.settings").open = false;
-    }
+    if (e.target.closest && e.target.closest("input, textarea, select")) return;
 
     if (e.key === "Escape") { e.preventDefault(); return startLevel(current); }
     if (e.key === "Tab") { e.preventDefault(); return typeTab(); }
@@ -469,9 +677,10 @@
     if (e.key === "Backspace") { e.preventDefault(); return; } // the cursor never moves past a mistake
     if (e.key.length === 1) { e.preventDefault(); typeChar(e.key); }
   });
+  $("practiceBack").onclick = () => go(returnTo);
 
   // =========================================================
-  // TIMER & STATS
+  // TIMER & LIVE STATS
   // =========================================================
   function startTimer() {
     state.started = true;
@@ -517,14 +726,17 @@
     $("statWpm").textContent = wpm;
     $("statAcc").textContent = acc + "%";
     $("statErr").textContent = state.errors;
-    $("statTime").textContent = state.sprint
-      ? fmtTime(SPRINT_SECONDS - state.elapsed)
-      : fmtTime(state.elapsed);
+    $("statTime").textContent = state.sprint ? fmtTime(SPRINT_SECONDS - state.elapsed) : fmtTime(state.elapsed);
   }
 
   // =========================================================
   // FINISH & RESULTS
   // =========================================================
+  function nextLesson(level) {
+    const i = LEVELS.indexOf(level);
+    return i >= 0 ? LEVELS[i + 1] || null : null;
+  }
+
   function finish() {
     stopTimer();
     if (!state.sprint) state.elapsed = (performance.now() - state.startTime) / 1000;
@@ -537,35 +749,44 @@
     const level = state.level;
     const target = level.targetWpm || 25;
     const stars = Stats.stars(wpm, acc, target, PASS_ACCURACY);
-    const isTrackLevel = LEVELS.includes(level);
-    const wasUnlocked = isTrackLevel && nextLevel(level) ? isUnlocked(nextLevel(level)) : true;
 
     // --- save everything ---
-    const prev = progress.best[level.id];
-    if (!prev || stars > (prev.stars || 0) || (stars === (prev.stars || 0) && wpm > prev.wpm)) {
-      progress.best[level.id] = { wpm, acc, stars };
+    if (!level.lab) {
+      const prev = progress.best[level.id];
+      if (!prev || stars > (prev.stars || 0) || (stars === (prev.stars || 0) && wpm > prev.wpm)) {
+        progress.best[level.id] = { wpm, acc, stars };
+      }
     }
+    if (LEVELS.includes(level)) progress.lastLesson = level.id;
     for (const [ch, k] of Object.entries(state.keys)) {
       const g = (progress.keys[ch] = progress.keys[ch] || { n: 0, miss: 0, ms: 0, timed: 0 });
       g.n += k.n; g.miss += k.miss; g.ms += Math.round(k.ms); g.timed += k.timed;
     }
     progress.history.push({ t: Date.now(), level: level.id, wpm, acc });
     if (progress.history.length > 300) progress.history.shift();
-    if (!progress.days.includes(Stats.today())) progress.days.push(Stats.today());
+    const today = Stats.today();
+    if (!progress.days.includes(today)) progress.days.push(today);
+    progress.daySeconds[today] = Math.min(86400, (progress.daySeconds[today] || 0) + Math.round(state.elapsed));
     progress.rounds++;
     progress.seconds += Math.round(state.elapsed);
     const newBadges = checkBadges({ wpm, acc, stars, level });
-    saveProgress();
+    save();
+    renderStreak();
+
+    if (level.lab) {
+      for (const b of newBadges) toast(`New badge: ${b.name}`);
+      return Lab.afterTyping(level, { wpm, acc, errors: state.errors });
+    }
 
     // --- show results ---
-    const nl = isTrackLevel ? nextLevel(level) : null;
-    const justUnlocked = nl && !wasUnlocked && isUnlocked(nl);
+    const nl = nextLesson(level);
     $("resStars").innerHTML = starHTML(stars);
-    $("resultTitle").textContent = stars === 3 ? "Perfect run!" : stars ? "Level passed" : "Not quite yet";
+    $("resultTitle").textContent = stars === 3 ? "Perfect run!" : stars ? "Lesson passed" : "Not quite yet";
     $("resultTitle").className = stars ? "pass" : "fail";
+    const goalJustMet = newBadges.some((b) => b.id === "goal") || (todaySeconds() >= progress.settings.goal * 60 && todaySeconds() - state.elapsed < progress.settings.goal * 60);
     $("resultSub").textContent = !stars
       ? `You need ${PASS_ACCURACY}% accuracy to pass. Slow down a little and aim for accuracy first.`
-      : justUnlocked ? `"${nl.name}" is now unlocked.`
+      : goalJustMet ? `You reached your daily goal of ${progress.settings.goal} minutes!`
       : stars < 3 ? `For 3 stars: ${target}+ WPM with 97%+ accuracy.`
       : "Three stars. Brilliant typing!";
     $("resWpm").textContent = wpm;
@@ -593,88 +814,109 @@
     for (const b of newBadges) badgeEl.appendChild(badgeNode(b, true));
 
     $("resNext").hidden = !nl;
-    $("resNext").disabled = !nl || !isUnlocked(nl);
     $("resultsOverlay").hidden = false;
     if (progress.settings.sound && stars) Sound.win();
 
     const marks = state.sampleErr.map((e, i) => (e ? i : -1)).filter((i) => i >= 0);
     const chartBox = $("roundChart").parentElement;
     chartBox.hidden = state.samples.length < 2;
-    if (state.samples.length >= 2) {
-      Stats.drawChart($("roundChart"), [{ values: state.samples, cls: "line-wpm", fill: true }], { marks });
-    }
-    $("roundChart").parentElement.nextElementSibling.hidden = chartBox.hidden;
+    if (state.samples.length >= 2) Stats.drawChart($("roundChart"), [{ values: state.samples, cls: "line-wpm", fill: true }], { marks });
+    chartBox.nextElementSibling.hidden = chartBox.hidden;
+  }
+
+  /** Give a badge if it isn't earned yet. Returns the badge, or null. */
+  function give(id) {
+    if (progress.badges[id]) return null;
+    progress.badges[id] = Date.now();
+    return Stats.BADGES.find((b) => b.id === id) || null;
   }
 
   function checkBadges({ wpm, acc, stars, level }) {
-    const has = (id) => progress.badges[id];
     const earned = [];
-    const give = (id, cond) => { if (cond && !has(id)) { progress.badges[id] = Date.now(); earned.push(id); } };
+    const check = (id, cond) => { if (cond) { const b = give(id); if (b) earned.push(b); } };
     const passedAll = (track) => trackLevels(track).every((l) => starsOf(l.id) > 0);
     const streak = Stats.streak(progress.days);
-    give("first", true);
-    give("perfect", acc === 100 && state.text.length >= 50);
-    give("wpm30", stars && wpm >= 30);
-    give("wpm50", stars && wpm >= 50);
-    give("wpm70", stars && wpm >= 70);
-    give("streak3", streak >= 3);
-    give("streak7", streak >= 7);
-    give("basics", passedAll("basics"));
-    give("python", passedAll("python"));
-    give("boss", level.id === "boss" && stars === 3);
-    give("stars20", totalStars() >= 20);
-    give("sprint", state.sprint);
-    give("smart", level.id === "smart");
-    give("custom", level.id === "custom");
-    give("rounds50", progress.rounds >= 50);
-    return earned.map((id) => Stats.BADGES.find((b) => b.id === id));
+    check("first", true);
+    check("perfect", acc === 100 && state.text.length >= 50);
+    check("wpm30", stars && wpm >= 30);
+    check("wpm50", stars && wpm >= 50);
+    check("wpm70", stars && wpm >= 70);
+    check("streak3", streak >= 3);
+    check("streak7", streak >= 7);
+    check("basics", passedAll("keyboard"));
+    check("python", passedAll("python"));
+    check("ai", passedAll("ai"));
+    check("boss", level.id === "boss" && stars === 3);
+    check("stars20", totalStars() >= 20);
+    check("sprint", state.sprint);
+    check("smart", level.id === "smart");
+    check("mix", level.id === "mix");
+    check("custom", level.id === "custom");
+    check("goal", todaySeconds() >= progress.settings.goal * 60);
+    check("rounds50", progress.rounds >= 50);
+    return earned;
   }
 
   function badgeNode(b, earned) {
-    const d = document.createElement("div");
-    d.className = "badge" + (earned ? " earned" : "");
-    d.innerHTML = `<span class="badge-icon"></span><span class="badge-text"><b></b><small></small></span>`;
-    d.querySelector(".badge-icon").textContent = b.icon;
-    d.querySelector("b").textContent = b.name;
-    d.querySelector("small").textContent = b.desc;
+    const d = fill(el(`<div class="badge"><span class="badge-icon"></span><span class="badge-text"><b></b><small></small></span></div>`),
+      { ".badge-icon": b.icon, "b": b.name, "small": b.desc });
+    d.classList.toggle("earned", !!earned);
     return d;
   }
 
   $("resRetry").onclick = () => startLevel(current);
-  $("resNext").onclick = () => startLevel(nextLevel(current));
-  $("resMenu").onclick = () => showView("menu");
+  $("resNext").onclick = () => startLevel(nextLesson(current));
+  $("resMenu").onclick = () => go(returnTo === "home" ? "lessons" : returnTo);
 
   // =========================================================
-  // STATS PAGE
+  // STATISTICS
   // =========================================================
+  let drawHistory = () => {};
   function renderStats() {
     const h = progress.history;
     const best = h.reduce((m, r) => Math.max(m, r.wpm), 0);
     const avg = recentAvg();
     const tiles = [
-      [avg ? avg.wpm : "–", "avg WPM (last 10)"],
+      [avg ? avg.wpm : "–", "average WPM (last 10)"],
       [best || "–", "best WPM"],
-      [avg ? avg.acc + "%" : "–", "avg accuracy"],
+      [avg ? avg.acc + "%" : "–", "average accuracy"],
+      [fmtDuration(todaySeconds()), "practised today"],
+      [fmtDuration(progress.seconds), "practised in total"],
       [progress.rounds, "rounds"],
-      [fmtTime(progress.seconds), "time practised"],
-      [Stats.streak(progress.days), "day streak"],
       [`${totalStars()}/${LEVELS.length * 3}`, "stars"],
+      [`${Lab.doneCount()}/${CODELAB.length}`, "Code Lab exercises"],
     ];
-    $("statTiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+    $("statTiles").innerHTML = "";
+    for (const [v, l] of tiles) $("statTiles").append(fill(el(`<div class="tile"><b></b><span></span></div>`), { "b": String(v), "span": l }));
 
-    // history chart
     const recent = h.slice(-40);
     $("historyEmpty").hidden = recent.length >= 2;
     $("historyChart").parentElement.hidden = recent.length < 2;
     drawHistory = () => {
-      if (recent.length >= 2) Stats.drawChart($("historyChart"), [
+      if (recent.length >= 2 && view === "stats") Stats.drawChart($("historyChart"), [
         { values: recent.map((r) => r.acc), cls: "line-acc" },
         { values: recent.map((r) => r.wpm), cls: "line-wpm", fill: true },
       ]);
     };
     drawHistory();
 
-    // heatmap: pink = often missed, mint = accurate
+    renderCalendar($("statsCalendar"), 26);
+
+    const tp = $("trackProgress");
+    tp.innerHTML = "";
+    const rows = TRACKS.map((t) => {
+      const list = trackLevels(t.id);
+      const stars = list.reduce((s, l) => s + starsOf(l.id), 0);
+      return { name: t.name, value: stars / (list.length * 3), text: `${list.filter((l) => starsOf(l.id)).length}/${list.length} passed · ${stars}/${list.length * 3} ★` };
+    });
+    rows.push({ name: "Code Lab", value: Lab.doneCount() / CODELAB.length, text: `${Lab.doneCount()}/${CODELAB.length} exercises` });
+    for (const r of rows) {
+      const row = fill(el(`<div class="tp-row"><div class="tp-top"><b></b><span class="muted"></span></div><div class="meter"><i></i></div></div>`), { "b": r.name, ".muted": r.text });
+      row.querySelector("i").style.width = `${Math.round(r.value * 100)}%`;
+      tp.append(row);
+    }
+
+    // heatmap: red = often missed, green = accurate
     const keys = progress.keys;
     const stat = (ch) => {
       const lower = keys[ch], upper = /[a-z]/.test(ch) ? keys[ch.toUpperCase()] : null;
@@ -688,7 +930,7 @@
       (ch) => {
         const s = stat(ch);
         if (!s) return null;
-        const t = Math.min(1, s.rate * 8); // 12.5%+ misses = full pink
+        const t = Math.min(1, s.rate * 8); // 12.5%+ misses = full red
         return `color-mix(in oklab, var(--heat-bad) ${Math.round(t * 100)}%, var(--heat-good))`;
       },
       (ch) => {
@@ -696,89 +938,150 @@
         return s ? `${keyName(ch)}: ${Math.round((1 - s.rate) * 100)}% accurate${s.ms ? `, ${s.ms} ms per press` : ""}` : "";
       });
 
-    // weak keys
     const weak = Stats.weakKeys(progress.keys, 6);
-    $("weakList").innerHTML = weak.length
-      ? weak.map((w) => `<div class="weak-row"><kbd></kbd><span class="bar"><i style="width:${Math.round(Math.min(1, w.score / 1.2) * 100)}%"></i></span><span class="weak-num">${Math.round((1 - w.missRate) * 100)}% · ${Math.round(w.avgMs)} ms</span></div>`).join("")
-      : `<p class="empty">Play a few rounds and your trickiest keys show up here.</p>`;
-    $("weakList").querySelectorAll("kbd").forEach((k, i) => (k.textContent = keyName(weak[i].ch)));
+    const wl = $("weakList");
+    wl.innerHTML = weak.length ? "" : `<p class="empty">Play a few rounds and your trickiest keys show up here.</p>`;
+    for (const w of weak) {
+      const row = fill(el(`<div class="weak-row"><kbd></kbd><span class="bar"><i></i></span><span class="weak-num"></span></div>`),
+        { "kbd": keyName(w.ch), ".weak-num": `${Math.round((1 - w.missRate) * 100)}% · ${Math.round(w.avgMs)} ms` });
+      row.querySelector("i").style.width = `${Math.round(Math.min(1, w.score / 1.2) * 100)}%`;
+      wl.append(row);
+    }
     $("smartFromStats").disabled = !weak.length;
 
-    // badges
     const grid = $("badgeGrid");
     grid.innerHTML = "";
     for (const b of Stats.BADGES) grid.appendChild(badgeNode(b, !!progress.badges[b.id]));
     $("badgeCount").textContent = `${Object.keys(progress.badges).length}/${Stats.BADGES.length}`;
   }
-  let drawHistory = () => {};
-  const historyObserver = new ResizeObserver(() => drawHistory());
-  historyObserver.observe($("historyChart"));
+  new ResizeObserver(() => drawHistory()).observe($("historyChart"));
   $("smartFromStats").onclick = () => startLevel(smartLevel());
 
   // =========================================================
-  // SETTINGS & MENU BUTTONS
+  // SETTINGS
   // =========================================================
-  function applySettings() {
-    $("keyboard").hidden = !progress.settings.keyboard;
-    $("hands").hidden = !progress.settings.hands;
+  function closeOverlay(id) {
+    $(id).hidden = true;
+    if (view === "practice" && state && !state.finished) $("text").focus({ preventScroll: true });
   }
-  for (const [id, key] of [["optLearn", "learn"], ["optIndent", "indent"], ["optKeyboard", "keyboard"], ["optHands", "hands"], ["optSound", "sound"]]) {
-    const el = $(id);
-    el.checked = progress.settings[key];
-    el.addEventListener("change", () => {
-      progress.settings[key] = el.checked;
-      saveProgress();
-      applySettings();
-      if (state && !state.finished) { state.segIndex = -1; updateCursor(); }
+  for (const id of ["settingsOverlay", "newsOverlay", "shareOverlay", "customOverlay"]) {
+    $(id).addEventListener("mousedown", (e) => { if (e.target === $(id)) closeOverlay(id); });
+  }
+
+  function syncSettings() {
+    const s = progress.settings;
+    document.querySelectorAll("#settingsOverlay [data-setting]").forEach((group) => {
+      group.querySelectorAll("button").forEach((b) => {
+        const on = String(s[group.dataset.setting]) === b.dataset.value;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on);
+      });
+    });
+    for (const [id, key] of TOGGLES) $(id).checked = s[key];
+    $("optName").value = s.name;
+  }
+  function openSettings() {
+    syncSettings();
+    $("settingsOverlay").hidden = false;
+    $("settingsClose").focus();
+  }
+  $("settingsBtn").onclick = openSettings;
+  $("settingsClose").onclick = () => closeOverlay("settingsOverlay");
+
+  /** After a setting changes, redraw whatever page is showing. */
+  function refresh() {
+    applyAppearance();
+    if (view === "home") renderHome();
+    if (view === "stats") renderStats();
+    if (view === "practice" && state && !state.finished) { state.segIndex = -1; updateCursor(); }
+  }
+
+  document.querySelectorAll("#settingsOverlay [data-setting]").forEach((group) => {
+    group.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const key = group.dataset.setting;
+      progress.settings[key] = key === "goal" ? +b.dataset.value : b.dataset.value;
+      save();
+      syncSettings();
+      refresh();
+    });
+  });
+  const TOGGLES = [["optLearn", "learn"], ["optIndent", "indent"], ["optKeyboard", "keyboard"], ["optHands", "hands"], ["optSound", "sound"]];
+  for (const [id, key] of TOGGLES) {
+    $(id).addEventListener("change", () => {
+      progress.settings[key] = $(id).checked;
+      save();
+      refresh();
     });
   }
-  // close the settings menu when clicking elsewhere
-  document.addEventListener("click", (e) => {
-    const d = document.querySelector("details.settings");
-    if (d.open && !d.contains(e.target)) d.open = false;
+  $("optName").addEventListener("input", () => {
+    progress.settings.name = $("optName").value.slice(0, 40);
+    save();
+    if (view === "home") renderHome();
   });
-
-  document.querySelectorAll(".chip").forEach((chip) =>
-    chip.addEventListener("click", () => {
-      progress.mode = chip.dataset.mode;
-      saveProgress();
-      renderMenu();
-    }));
-
-  $("unlockAllBtn").onclick = () => {
-    progress.unlockAll = true;
-    saveProgress();
-    renderMenu();
-  };
 
   // Click once to arm, click again within 4 seconds to confirm
   let resetArmed = null;
   $("resetBtn").onclick = () => {
     const btn = $("resetBtn");
     if (!resetArmed) {
-      btn.textContent = "Click again to reset all progress";
-      resetArmed = setTimeout(() => { resetArmed = null; btn.textContent = "Reset progress"; }, 4000);
+      btn.textContent = "Click again to delete all progress";
+      resetArmed = setTimeout(() => { resetArmed = null; btn.textContent = "Reset all progress"; }, 4000);
       return;
     }
     clearTimeout(resetArmed);
     resetArmed = null;
-    btn.textContent = "Reset progress";
-    const { custom, settings, mode } = progress;
-    progress = { ...structuredClone(DEFAULTS), custom, settings, mode };
-    saveProgress();
-    renderMenu();
-    renderStreak();
+    btn.textContent = "Reset all progress";
+    const { custom, settings, mode, playCode, playInput, seenVersion, touchNoticeSeen } = progress;
+    progress = { ...structuredClone(Store.DEFAULTS), custom, settings, mode, playCode, playInput, seenVersion, touchNoticeSeen };
+    save();
+    closeOverlay("settingsOverlay");
+    go("home");
+    toast("Progress reset");
   };
+
+  // =========================================================
+  // VERSION & WHAT'S NEW
+  // =========================================================
+  for (const id of ["versionTag", "footerVersion", "settingsVersion"]) $(id).textContent = "v" + APP_VERSION;
+  function openNews() {
+    const list = $("newsList");
+    list.innerHTML = "";
+    for (const r of CHANGELOG) {
+      const sec = fill(el(`<section class="release"><div class="release-head"><span class="v-pill"></span><b></b><span class="muted"></span></div><ul></ul></section>`),
+        { ".v-pill": "v" + r.version, "b": r.title, ".muted": new Date(r.date + "T12:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) });
+      if (r.version === APP_VERSION) sec.classList.add("latest");
+      for (const c of r.changes) sec.querySelector("ul").append(fill(el("<li></li>"), { "li": c }));
+      list.append(sec);
+    }
+    $("newsOverlay").hidden = false;
+    progress.seenVersion = APP_VERSION;
+    save();
+  }
+  $("newsClose").onclick = () => closeOverlay("newsOverlay");
+  $("whatsNewLink").onclick = openNews;
+  $("settingsWhatsNew").onclick = () => { closeOverlay("settingsOverlay"); openNews(); };
+
+  // =========================================================
+  // TOASTS (small messages in the corner)
+  // =========================================================
+  const toastBox = document.body.appendChild(el(`<div class="toasts" role="status" aria-live="polite"></div>`));
+  function toast(text) {
+    const t = fill(el(`<div class="toast"></div>`), { ".toast": text });
+    t.textContent = text;
+    toastBox.append(t);
+    setTimeout(() => t.classList.add("out"), 2600);
+    setTimeout(() => t.remove(), 3000);
+  }
 
   // =========================================================
   // SHARING, INSTALLING & MOVING PROGRESS
   // =========================================================
-  // The public address of the app. Change this if you rename your GitHub repository.
+  // The public address of the app. Change this if the GitHub repository moves.
   const PUBLIC_URL = "https://waleedibrahim888.github.io/pytype/";
   const shareUrl = () =>
-    location.protocol === "https:" && location.hostname.endsWith("github.io")
-      ? location.origin + location.pathname
-      : PUBLIC_URL;
+    location.protocol === "https:" && location.hostname.endsWith("github.io") ? location.origin + location.pathname : PUBLIC_URL;
 
   /** Copy text; falls back to selecting it so the user can press Ctrl+C. */
   async function copyText(text, input) {
@@ -793,7 +1096,6 @@
     }
   }
 
-  // ----- share -----
   $("shareBtn").onclick = () => {
     $("shareLink").value = shareUrl();
     $("shareMsg").textContent = "";
@@ -804,9 +1106,8 @@
     const ok = await copyText($("shareLink").value, $("shareLink"));
     $("shareMsg").textContent = ok ? "Link copied! Paste it in a chat or email." : "The link is selected: press Ctrl+C to copy it.";
   };
-  $("shareClose").onclick = () => ($("shareOverlay").hidden = true);
+  $("shareClose").onclick = () => closeOverlay("shareOverlay");
 
-  // ----- install as an app (Chrome / Edge show this when the site is on https) -----
   let installPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -825,64 +1126,21 @@
     navigator.serviceWorker.register("sw.js").catch(() => { /* not allowed here: the app still works online */ });
   }
 
-  // ----- phones and tablets without a keyboard -----
   const noKeyboard = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
   if (noKeyboard && !progress.touchNoticeSeen) $("touchNotice").hidden = false;
   $("touchNoticeClose").onclick = () => {
     $("touchNotice").hidden = true;
     progress.touchNoticeSeen = true;
-    saveProgress();
+    save();
   };
 
-  // ----- progress codes (move progress to another computer) -----
-  const CODE_PREFIX = "PYTYPE1:";
-
-  function encodeProgress() {
-    const { settings, ...data } = progress; // settings stay on each computer
-    const bytes = new TextEncoder().encode(JSON.stringify(data));
-    let bin = "";
-    bytes.forEach((b) => (bin += String.fromCharCode(b)));
-    return CODE_PREFIX + btoa(bin);
-  }
-
-  /** Turn a code back into progress. Every value is checked, so a broken code can't harm the app. */
-  function decodeProgress(code) {
-    code = code.replace(/\s+/g, "");
-    if (!code.startsWith(CODE_PREFIX)) throw new Error("not a PyType code");
-    const bin = atob(code.slice(CODE_PREFIX.length));
-    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
-    if (!raw || typeof raw !== "object") throw new Error("empty");
-    const num = (v) => (Number.isFinite(+v) ? Math.max(0, Math.round(+v)) : 0);
-    const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-    const clean = structuredClone(DEFAULTS);
-    for (const [id, b] of Object.entries(obj(raw.best))) {
-      clean.best[String(id)] = { wpm: num(b.wpm), acc: Math.min(100, num(b.acc)), stars: Math.min(3, num(b.stars)) };
-    }
-    for (const [ch, k] of Object.entries(obj(raw.keys))) {
-      if (ch.length === 1) clean.keys[ch] = { n: num(k.n), miss: num(k.miss), ms: num(k.ms), timed: num(k.timed) };
-    }
-    clean.history = (Array.isArray(raw.history) ? raw.history : []).slice(-300).map((r) => ({
-      t: num(r.t), level: String(r.level), wpm: num(r.wpm), acc: Math.min(100, num(r.acc)),
-    }));
-    clean.days = (Array.isArray(raw.days) ? raw.days : []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
-    for (const b of Stats.BADGES) if (obj(raw.badges)[b.id]) clean.badges[b.id] = num(raw.badges[b.id]);
-    clean.rounds = num(raw.rounds);
-    clean.seconds = num(raw.seconds);
-    clean.custom = typeof raw.custom === "string" ? raw.custom : "";
-    clean.unlockAll = raw.unlockAll === true;
-    clean.mode = raw.mode === "sprint" ? "sprint" : "round";
-    return clean;
-  }
-
   $("exportBtn").onclick = async () => {
-    const code = encodeProgress();
+    const code = Store.encode(progress);
     const box = $("exportBox");
     box.value = code;
     box.hidden = false;
     const ok = await copyText(code, box);
-    $("exportMsg").textContent = ok
-      ? "Copied! Paste it somewhere safe, like an email to yourself."
-      : "Your code is selected below: press Ctrl+C to copy it.";
+    $("exportMsg").textContent = ok ? "Copied! Paste it somewhere safe, like an email to yourself." : "Your code is selected below: press Ctrl+C to copy it.";
   };
 
   let importArmed = null;
@@ -890,7 +1148,7 @@
     const msg = $("importMsg");
     let data;
     try {
-      data = decodeProgress($("importBox").value);
+      data = Store.decode($("importBox").value);
     } catch {
       msg.textContent = "That code doesn't look right. Copy the whole code, starting with PYTYPE1:";
       msg.className = "form-msg bad";
@@ -904,19 +1162,34 @@
     }
     clearTimeout(importArmed);
     importArmed = null;
-    progress = { ...data, settings: progress.settings, touchNoticeSeen: progress.touchNoticeSeen };
-    saveProgress();
+    progress = { ...data, settings: progress.settings, playCode: progress.playCode, playInput: progress.playInput, touchNoticeSeen: progress.touchNoticeSeen, seenVersion: progress.seenVersion };
+    save();
     renderStats();
     renderStreak();
     $("importBox").value = "";
-    const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
     msg.textContent = `Progress loaded: ${plural(totalStars(), "star")} and ${plural(progress.rounds, "round")}.`;
     msg.className = "form-msg good";
   };
 
-  // ---------------- start ----------------
+  // =========================================================
+  // START
+  // =========================================================
+  Lab.init({
+    progress: () => progress,
+    save,
+    go,
+    startLevel,
+    give,
+    toast,
+  });
   Keyboard.build($("keyboard"));
   Keyboard.buildHands($("hands"));
-  applySettings();
-  showView("menu");
+  applyAppearance();
+  save(); // stores upgraded data in the new format
+  go(location.hash.slice(1) || "home", { fromHash: true });
+  // Show What's new once after an update (not to brand-new users)
+  if (progress.seenVersion !== APP_VERSION) {
+    if (progress.rounds > 0) openNews();
+    else { progress.seenVersion = APP_VERSION; save(); }
+  }
 })();

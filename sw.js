@@ -5,18 +5,26 @@
  * edits on GitHub show up straight away). Each file is also saved in a cache, which
  * is used when you are offline.
  *
- * If you add a new file to the app, add it to FILES below and change VERSION.
+ * If you add a new file to the app, add it to FILES below.
+ * The cache name comes from APP_VERSION in js/version.js, so each new version
+ * replaces the old saved copy automatically.
  */
-const VERSION = "pytype-v3";
+importScripts("js/version.js");
+const VERSION = "pytype-" + APP_VERSION;
 const FILES = [
   "./",
   "index.html",
   "css/style.css",
   "data/levels.js",
+  "data/codelab.js",
+  "js/version.js",
   "js/keyboard.js",
   "js/sound.js",
   "js/stats.js",
+  "js/store.js",
+  "js/lab.js",
   "js/app.js",
+  "js/py-worker.js",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-192.png",

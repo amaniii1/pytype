@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PyType: Python Touch Typing</title>
-  <meta name="claude:search" content="A pastel touch-typing trainer for learning the keyboard, Python code and computer science terms. You work through two tracks of unlockable levels, earn one to three stars, and watch live WPM and accuracy, with a colour-coded keyboard and hands showing which finger to use. A stats page shows speed history, a key heatmap, streaks and badges, similar to TypingClub, Keybr or Monkeytype.">
-  <meta name="description" content="Learn to touch type with real Python code and tech terms. Free, with 12 levels, stars, badges and stats.">
-  <meta name="theme-color" content="#ffb7cd">
+  <title>PyType: Learn Python by Typing</title>
+  <meta name="claude:search" content="A Python learning app built around touch typing. Typing lessons for the keyboard, Python and AI and machine learning, each word explained in English and Arabic. A Code Lab where you type a program, predict its output and see the result, a Playground that runs real Python in the browser, a searchable Python dictionary, a daily goal with a practice calendar, stars, badges and stats.">
+  <meta name="description" content="Learn Python and touch typing together: typing lessons, a Code Lab, a real Python Playground, English and Arabic explanations, and AI lessons. Free.">
+  <meta name="theme-color" content="#e5426b">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- Link previews (WhatsApp, Discord, Teams...). These need full web addresses. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="PyType: Python Touch Typing">
-  <meta property="og:description" content="Learn to touch type with real Python code and tech terms. Free, with 12 levels, stars and badges.">
+  <meta property="og:title" content="PyType: Learn Python by Typing">
+  <meta property="og:description" content="Typing lessons, a Code Lab and a real Python Playground, with English and Arabic explanations. Free.">
   <meta property="og:url" content="https://waleedibrahim888.github.io/pytype/">
   <meta property="og:image" content="https://waleedibrahim888.github.io/pytype/icons/og.png">
   <meta property="og:image:width" content="1200">
@@ -23,213 +23,428 @@
   <link rel="artifact-thumbnail" href="icons/og.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Arabic:wght@400;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <button class="logo" id="homeBtn" title="Back to levels">
-      <span class="logo-py">Py</span><span class="logo-type">Type</span><span class="cursor-blink">_</span>
+<div class="app">
+  <!-- ===================== SIDEBAR ===================== -->
+  <aside class="sidebar">
+    <button class="brand" data-go="home" title="Home">
+      <img src="icons/icon.svg" alt="" width="34" height="34">
+      <span class="brand-name">PyType</span>
+      <span class="version" id="versionTag"></span>
     </button>
-    <nav class="tabs">
-      <button class="tab active" data-view="menu">Levels</button>
-      <button class="tab" data-view="stats">Stats</button>
+    <nav class="nav" aria-label="Main">
+      <button class="nav-item" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+      <button class="nav-item" data-go="lessons"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 15h10"/></svg><span>Typing Lessons</span></button>
+      <button class="nav-item" data-go="lab"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 14h10"/></svg><span>Code Lab</span></button>
+      <button class="nav-item" data-go="play"><svg viewBox="0 0 24 24"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6M13 4l-2 16"/></svg><span>Playground</span></button>
+      <button class="nav-item" data-go="dict"><svg viewBox="0 0 24 24"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3zM4 17a3 3 0 0 1 3-3h11"/></svg><span>Dictionary</span></button>
+      <button class="nav-item" data-go="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Statistics</span></button>
     </nav>
-    <div class="top-right">
-      <button class="top-btn" id="installBtn" hidden title="Add PyType to your computer like an app">Install app</button>
-      <button class="top-btn" id="shareBtn" title="Share PyType with friends">Share</button>
-      <span class="streak-pill" id="streakPill" title="Days in a row you've practised"></span>
-      <details class="settings">
-        <summary>Settings</summary>
-        <div class="settings-menu">
-          <label><input type="checkbox" id="optLearn"> <span><b>Learn mode</b><small>Explain each term as you type it</small></span></label>
-          <label><input type="checkbox" id="optKeyboard"> <span><b>Keyboard</b><small>Light up the next key</small></span></label>
-          <label><input type="checkbox" id="optHands"> <span><b>Hands guide</b><small>Show which finger to use</small></span></label>
-          <label><input type="checkbox" id="optIndent"> <span><b>Auto-indent</b><small>Skip leading spaces after Enter</small></span></label>
-          <label><input type="checkbox" id="optSound"> <span><b>Sounds</b><small>Soft key clicks and an error sound</small></span></label>
-        </div>
-      </details>
+    <div class="side-bottom">
+      <div class="streak" id="streakPill" title="Days in a row you've practised"></div>
+      <button class="side-btn" id="settingsBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+      <button class="side-btn" id="shareBtn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Share</span></button>
+      <button class="side-btn" id="installBtn" hidden><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>Install app</span></button>
+      <p class="credit">Made by <b>Amani Waleed</b></p>
     </div>
-  </header>
+  </aside>
 
-  <!-- ===================== LEVEL SELECT ===================== -->
-  <main id="menuView">
-    <div class="notice" id="touchNotice" hidden>
-      <span><b>PyType needs a keyboard.</b> Connect a keyboard to this device, or open the link on a computer. Use the Share button to send the link to yourself.</span>
-      <button class="link-btn" id="touchNoticeClose">Got it</button>
-    </div>
-    <section class="hero">
-      <div>
-        <h1>Learn to touch type, in Python.</h1>
-        <p>Start with the keyboard basics, then type real keywords, symbols and code. Reach <b>90% accuracy</b> to pass a level, and go faster to earn all three stars.</p>
+  <div class="main">
+    <!-- ===================== HOME ===================== -->
+    <main class="view" id="homeView">
+      <div class="notice" id="touchNotice" hidden>
+        <span><b>PyType needs a keyboard.</b> Connect a keyboard to this device, or open the link on a computer. The Playground and Dictionary work without one.</span>
+        <button class="link-btn" id="touchNoticeClose">Got it</button>
       </div>
-      <div class="hero-stats" id="heroStats"></div>
-    </section>
+      <header class="page-head">
+        <div>
+          <p class="eyebrow" id="homeDate"></p>
+          <h1 id="homeGreeting">Welcome to PyType</h1>
+          <p class="lead">Learn Python and touch typing together. Pick up where you left off, or try something new.</p>
+        </div>
+      </header>
 
-    <div class="mode-pick">
-      <span>Mode</span>
-      <button class="chip active" data-mode="round">Normal round</button>
-      <button class="chip" data-mode="sprint">60-second sprint</button>
-    </div>
+      <div class="dash">
+        <section class="card goal-card">
+          <div class="ring" id="goalRing"></div>
+          <div>
+            <h2>Daily goal</h2>
+            <p class="muted" id="goalText"></p>
+            <button class="link-btn" id="goalChange">Change goal</button>
+          </div>
+        </section>
+        <section class="card metric"><span class="metric-label">Streak</span><b id="dashStreak">0</b><span class="muted" id="dashStreakSub">days in a row</span></section>
+        <section class="card metric"><span class="metric-label">Average speed</span><b id="dashWpm">–</b><span class="muted">words per minute</span></section>
+        <section class="card metric"><span class="metric-label">Accuracy</span><b id="dashAcc">–</b><span class="muted">last 10 rounds</span></section>
+      </div>
 
-    <div id="tracks"></div>
+      <div class="dash-2">
+        <section class="card continue-card" id="continueCard"></section>
+        <section class="card wotd" id="wordOfDay"></section>
+      </div>
 
-    <h2 class="track-title">Extra practice</h2>
-    <div class="level-grid" id="extraGrid"></div>
+      <h2 class="section-title">Quick start</h2>
+      <div class="quick" id="quickGrid"></div>
 
-    <footer class="menu-footer">
-      <button class="link-btn" id="unlockAllBtn">Unlock all levels</button>
-      <button class="link-btn" id="resetBtn">Reset progress</button>
+      <div class="dash-2">
+        <section class="card">
+          <div class="card-head"><h2>Practice calendar</h2><span class="legend-scale">Less <i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i> More</span></div>
+          <div class="calendar" id="homeCalendar"></div>
+          <p class="muted small" id="calendarNote"></p>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2>Recent rounds</h2><button class="link-btn" data-go="stats">All statistics</button></div>
+          <div id="recentList"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===================== LESSONS ===================== -->
+    <main class="view" id="lessonsView" hidden>
+      <header class="page-head">
+        <div>
+          <h1>Typing Lessons</h1>
+          <p class="lead">Every lesson is open, so practise in any order. Reach <b>90% accuracy</b> to pass, and go faster for more stars.</p>
+        </div>
+        <div class="segmented" role="group" aria-label="Round type">
+          <button data-mode="round">Normal round</button>
+          <button data-mode="sprint">60-second sprint</button>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="chips" id="trackFilter"></div>
+        <input type="search" class="search" id="lessonSearch" placeholder="Search lessons" aria-label="Search lessons">
+      </div>
+      <div id="tracks"></div>
+      <h2 class="section-title">Extra practice</h2>
+      <div class="lesson-grid" id="extraGrid"></div>
+    </main>
+
+    <!-- ===================== CODE LAB ===================== -->
+    <main class="view" id="labView" hidden>
+      <header class="page-head">
+        <div>
+          <h1>Code Lab</h1>
+          <p class="lead">Learn Python one idea at a time. For each exercise: <b>read</b> the idea, <b>type</b> the code, <b>guess</b> what it prints, then <b>see</b> the real result.</p>
+        </div>
+        <div class="lab-progress card"><b id="labCount"></b><div class="meter"><i id="labMeter"></i></div></div>
+      </header>
+      <div id="labUnits"></div>
+    </main>
+
+    <!-- ===================== PLAYGROUND ===================== -->
+    <main class="view" id="playView" hidden>
+      <header class="page-head">
+        <div>
+          <h1>Playground</h1>
+          <p class="lead">Write any Python code and run it. It runs right here in your browser, and you can't break anything.</p>
+        </div>
+      </header>
+      <div class="play-toolbar">
+        <select id="playExamples" aria-label="Load an example"></select>
+        <button class="btn primary" id="playRun"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg> Run <kbd>Ctrl</kbd><kbd>Enter</kbd></button>
+        <button class="btn" id="playStop" disabled>Stop</button>
+        <button class="btn ghost" id="playClear">Clear output</button>
+        <span class="play-status" id="playStatus" role="status"></span>
+      </div>
+      <div class="play-grid">
+        <div class="code-pane">
+          <div class="pane-head"><span class="dots"><i></i><i></i><i></i></span>main.py</div>
+          <div class="code-wrap">
+            <pre class="gutter" id="playGutter" aria-hidden="true">1</pre>
+            <textarea id="playCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Python code"></textarea>
+          </div>
+        </div>
+        <div class="side-panes">
+          <div class="term">
+            <div class="pane-head">Output</div>
+            <pre class="term-body" id="playOut" aria-live="polite"></pre>
+          </div>
+          <div class="hint-box" id="playHint" hidden></div>
+          <div class="input-pane">
+            <label for="playInput"><b>Input</b> <span class="muted">for input(): one answer per line</span></label>
+            <textarea id="playInput" spellcheck="false" rows="3" placeholder="Amani&#10;19"></textarea>
+          </div>
+        </div>
+      </div>
+      <p class="muted small">The first run downloads Python into your browser (about 10 MB), which can take a few seconds. Programs stop automatically after 10 seconds. Tips: <kbd>Tab</kbd> indents, <kbd>Enter</kbd> keeps the indentation.</p>
+    </main>
+
+    <!-- ===================== DICTIONARY ===================== -->
+    <main class="view" id="dictView" hidden>
+      <header class="page-head">
+        <div>
+          <h1>Python Dictionary</h1>
+          <p class="lead">Every word from the typing lessons, explained in English and Arabic.</p>
+        </div>
+        <button class="btn primary" id="dictPractise">Practise these words</button>
+      </header>
+      <div class="toolbar">
+        <div class="chips" id="dictFilter"></div>
+        <input type="search" class="search" id="dictSearch" placeholder="Search in English or Arabic" aria-label="Search the dictionary">
+      </div>
+      <p class="muted small" id="dictCount"></p>
+      <div class="dict-grid" id="dictList"></div>
+    </main>
+
+    <!-- ===================== STATS ===================== -->
+    <main class="view" id="statsView" hidden>
+      <header class="page-head"><div><h1>Statistics</h1><p class="lead">How your typing and learning are going.</p></div></header>
+      <div class="tiles" id="statTiles"></div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Speed over time</h2>
+          <span class="legend"><i class="lg-wpm"></i>WPM <i class="lg-acc"></i>Accuracy %</span>
+        </div>
+        <div class="fig"><svg id="historyChart"></svg></div>
+        <p class="empty" id="historyEmpty">Finish a few rounds to see your speed chart.</p>
+      </section>
+
+      <div class="two-col">
+        <section class="card">
+          <div class="card-head"><h2>Practice calendar</h2><span class="legend-scale">Less <i class="c0"></i><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i> More</span></div>
+          <div class="calendar" id="statsCalendar"></div>
+        </section>
+        <section class="card">
+          <h2>Topics</h2>
+          <div id="trackProgress"></div>
+        </section>
+      </div>
+
+      <div class="two-col">
+        <section class="card">
+          <div class="card-head"><h2>Key heatmap</h2><span class="legend"><i class="lg-good"></i>accurate <i class="lg-bad"></i>often missed</span></div>
+          <div class="keyboard small" id="heatmap"></div>
+          <p class="empty small-note">Hover over a key to see its accuracy and speed.</p>
+        </section>
+        <section class="card">
+          <h2>Weakest keys</h2>
+          <div id="weakList"></div>
+          <button class="btn primary" id="smartFromStats">Practise weak keys</button>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>Badges <span class="muted" id="badgeCount"></span></h2>
+        <div class="badges" id="badgeGrid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Move your progress to another computer</h2>
+        <p class="card-text">Your progress is saved in <b>this browser only</b>. To continue on another computer, copy your progress code, send it to yourself (by email, for example), then paste it into PyType on the other computer.</p>
+        <div class="transfer">
+          <div>
+            <h3>1. On this computer</h3>
+            <button class="btn primary" id="exportBtn">Copy my progress code</button>
+            <textarea id="exportBox" readonly hidden spellcheck="false" aria-label="Your progress code"></textarea>
+            <p class="form-msg" id="exportMsg" role="status"></p>
+          </div>
+          <div>
+            <h3>2. On the other computer</h3>
+            <textarea id="importBox" spellcheck="false" placeholder="Paste a progress code here" aria-label="Paste a progress code"></textarea>
+            <button class="btn" id="importBtn">Load progress</button>
+            <p class="form-msg" id="importMsg" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== PRACTICE (typing) ===================== -->
+    <main class="view" id="practiceView" hidden>
+      <div class="practice-head">
+        <button class="icon-btn" id="practiceBack" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="practice-title">
+          <div class="crumb" id="levelCrumb"></div>
+          <h1 id="levelLabel"></h1>
+          <p class="muted" id="levelDesc"></p>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat-val" id="statWpm">0</span><span class="stat-name">WPM</span></div>
+          <div class="stat"><span class="stat-val" id="statAcc">100%</span><span class="stat-name">Accuracy</span></div>
+          <div class="stat"><span class="stat-val" id="statErr">0</span><span class="stat-name">Errors</span></div>
+          <div class="stat"><span class="stat-val" id="statTime">0:00</span><span class="stat-name" id="statTimeName">Time</span></div>
+        </div>
+      </div>
+
+      <!-- Code Lab: the idea and the steps -->
+      <section class="lab-intro" id="labIntro" hidden>
+        <ol class="steps" id="labSteps">
+          <li data-step="1">Read</li><li data-step="2">Type</li><li data-step="3">Guess</li><li data-step="4">See the result</li>
+        </ol>
+        <div class="lab-concept">
+          <p class="en" id="labConcept"></p>
+          <p class="ar" dir="rtl" lang="ar" id="labConceptAr"></p>
+        </div>
+      </section>
+
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+      <div class="editor">
+        <div class="pane-head">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span id="fileName">practice.py</span>
+          <span class="start-hint" id="startHint">Start typing to begin</span>
+        </div>
+        <pre class="text" id="text" tabindex="0"></pre>
+      </div>
+
+      <div class="learn" id="learnPanel">
+        <span class="learn-term" id="learnTerm"></span>
+        <span class="learn-info">
+          <span class="en" id="learnInfo"></span>
+          <span class="ar" dir="rtl" lang="ar" id="learnAr"></span>
+        </span>
+      </div>
+
+      <!-- Code Lab: guess the output, then see it -->
+      <section class="lab-panel" id="labPanel" hidden>
+        <div class="quiz" id="labQuiz">
+          <h2 id="quizQ"></h2>
+          <p class="ar" dir="rtl" lang="ar" id="quizQAr"></p>
+          <div class="quiz-options" id="quizOptions"></div>
+        </div>
+        <div class="lab-result" id="labResult" hidden>
+          <div class="term">
+            <div class="pane-head">Output <span class="muted" id="labTypedStats"></span></div>
+            <pre class="term-body" id="labOutput"></pre>
+          </div>
+          <div class="explain">
+            <h3>What happened</h3>
+            <p class="en" id="labExplain"></p>
+            <p class="ar" dir="rtl" lang="ar" id="labExplainAr"></p>
+            <div class="challenge">
+              <b>Try this:</b> <span class="en" id="labChallenge"></span>
+              <span class="ar" dir="rtl" lang="ar" id="labChallengeAr"></span>
+            </div>
+          </div>
+          <div class="lab-actions">
+            <button class="btn ghost" id="labAll">All exercises</button>
+            <button class="btn" id="labRetype">Type it again</button>
+            <button class="btn" id="labPlay">Open in Playground</button>
+            <button class="btn primary" id="labNext">Next exercise →</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="keyboard" id="keyboard"></div>
+      <div class="hands" id="hands"></div>
+
+      <div class="shortcuts" id="shortcuts">
+        <kbd>Esc</kbd> restart · <kbd>Enter</kbd> new line · <kbd>Tab</kbd> indent · a wrong key turns red, so press the right one to continue
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <span>PyType <b id="footerVersion"></b> · Made by Amani Waleed</span>
+      <button class="link-btn" id="whatsNewLink">What's new</button>
     </footer>
-  </main>
+  </div>
+</div>
 
-  <!-- ===================== PRACTICE ===================== -->
-  <main id="practiceView" hidden>
-    <div class="practice-head">
-      <div>
-        <div class="level-label" id="levelLabel"></div>
-        <div class="level-desc" id="levelDesc"></div>
-      </div>
-      <div class="stats">
-        <div class="stat s-wpm"><span class="stat-val" id="statWpm">0</span><span class="stat-name">WPM</span></div>
-        <div class="stat s-acc"><span class="stat-val" id="statAcc">100%</span><span class="stat-name">Accuracy</span></div>
-        <div class="stat s-err"><span class="stat-val" id="statErr">0</span><span class="stat-name">Errors</span></div>
-        <div class="stat s-time"><span class="stat-val" id="statTime">0:00</span><span class="stat-name" id="statTimeName">Time</span></div>
-      </div>
+<!-- ===================== RESULTS ===================== -->
+<div class="overlay" id="resultsOverlay" hidden>
+  <div class="modal" role="dialog" aria-labelledby="resultTitle">
+    <div class="big-stars" id="resStars"></div>
+    <h2 id="resultTitle"></h2>
+    <p class="result-sub" id="resultSub"></p>
+    <div class="result-stats">
+      <div><span id="resWpm"></span><small>WPM</small></div>
+      <div><span id="resAcc"></span><small>Accuracy</small></div>
+      <div><span id="resErr"></span><small>Errors</small></div>
+      <div><span id="resTime"></span><small>Time</small></div>
     </div>
-
-    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
-
-    <div class="editor">
-      <div class="editor-tabs">
-        <span class="dots"><i></i><i></i><i></i></span>
-        <span id="fileName">practice.py</span>
-        <span class="start-hint" id="startHint">Start typing to begin</span>
-      </div>
-      <pre class="text" id="text" tabindex="0"></pre>
+    <div class="fig small-fig"><svg id="roundChart"></svg></div>
+    <p class="chart-note">Your speed during this round, second by second. Red dots are mistakes.</p>
+    <div class="missed" id="resMissed"></div>
+    <div class="new-badges" id="resBadges"></div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="resMenu">All lessons</button>
+      <button class="btn" id="resRetry">Try again</button>
+      <button class="btn primary" id="resNext">Next lesson →</button>
     </div>
+    <p class="modal-hint">Press <kbd>Enter</kbd> to continue</p>
+  </div>
+</div>
 
-    <div class="learn" id="learnPanel">
-      <span class="learn-term" id="learnTerm"></span>
-      <span class="learn-info" id="learnInfo"></span>
+<!-- ===================== SETTINGS ===================== -->
+<div class="overlay" id="settingsOverlay" hidden>
+  <div class="modal wide settings" role="dialog" aria-labelledby="settingsTitle">
+    <div class="modal-head"><h2 id="settingsTitle">Settings</h2><button class="icon-btn" id="settingsClose" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+    <h3>Profile</h3>
+    <label class="field"><span>Your name <small>Used to greet you on the Home page</small></span><input id="optName" maxlength="40" placeholder="Your name"></label>
+
+    <h3>Appearance</h3>
+    <div class="field"><span>Theme</span><div class="segmented" data-setting="theme"><button data-value="system">System</button><button data-value="light">Light</button><button data-value="dark">Dark</button></div></div>
+    <div class="field"><span>Accent colour</span><div class="swatches" data-setting="accent"><button data-value="rose" class="sw-rose" title="Rose"></button><button data-value="ocean" class="sw-ocean" title="Ocean"></button><button data-value="violet" class="sw-violet" title="Violet"></button><button data-value="mint" class="sw-mint" title="Mint"></button></div></div>
+    <div class="field"><span>Text size</span><div class="segmented" data-setting="size"><button data-value="s">Small</button><button data-value="m">Medium</button><button data-value="l">Large</button></div></div>
+
+    <h3>Learning</h3>
+    <div class="field"><span>Explanations <small>Language of the meaning shown while you type</small></span><div class="segmented" data-setting="lang"><button data-value="en">English</button><button data-value="ar">العربية</button><button data-value="both">Both</button></div></div>
+    <div class="field"><span>Daily goal</span><div class="segmented" data-setting="goal"><button data-value="5">5 min</button><button data-value="10">10 min</button><button data-value="15">15 min</button><button data-value="30">30 min</button></div></div>
+    <div class="field"><span>Round length</span><div class="segmented" data-setting="length"><button data-value="short">Short</button><button data-value="normal">Normal</button><button data-value="long">Long</button></div></div>
+    <label class="toggle"><input type="checkbox" id="optLearn"><span><b>Learn mode</b><small>Explain each word as you type it</small></span></label>
+
+    <h3>Typing helpers</h3>
+    <label class="toggle"><input type="checkbox" id="optKeyboard"><span><b>Keyboard</b><small>Light up the next key</small></span></label>
+    <label class="toggle"><input type="checkbox" id="optHands"><span><b>Hands guide</b><small>Show which finger to use</small></span></label>
+    <label class="toggle"><input type="checkbox" id="optIndent"><span><b>Auto-indent</b><small>Skip the spaces at the start of a line after Enter</small></span></label>
+    <label class="toggle"><input type="checkbox" id="optSound"><span><b>Sounds</b><small>Soft key clicks and an error sound</small></span></label>
+
+    <h3>About</h3>
+    <p class="muted">PyType <b id="settingsVersion"></b>, made by <b>Amani Waleed</b>. <button class="link-btn" id="settingsWhatsNew">What's new</button></p>
+    <p class="muted small">Your progress is saved in this browser. To move it to another computer, use the progress code on the Statistics page.</p>
+    <button class="btn danger" id="resetBtn">Reset all progress</button>
+  </div>
+</div>
+
+<!-- ===================== WHAT'S NEW ===================== -->
+<div class="overlay" id="newsOverlay" hidden>
+  <div class="modal wide" role="dialog" aria-labelledby="newsTitle">
+    <div class="modal-head"><h2 id="newsTitle">What's new</h2><button class="icon-btn" id="newsClose" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="newsList"></div>
+  </div>
+</div>
+
+<!-- ===================== SHARE ===================== -->
+<div class="overlay" id="shareOverlay" hidden>
+  <div class="modal" role="dialog" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Share PyType</h2>
+    <p class="result-sub">Send this link to a friend, or to yourself to open on another computer.</p>
+    <div class="share-row">
+      <input id="shareLink" readonly aria-label="Link to PyType">
+      <button class="btn primary" id="shareCopy">Copy</button>
     </div>
+    <p class="form-msg" id="shareMsg" role="status"></p>
+    <div class="modal-actions"><button class="btn ghost" id="shareClose">Close</button></div>
+  </div>
+</div>
 
-    <div class="keyboard" id="keyboard"></div>
-    <div class="hands" id="hands"></div>
-
-    <div class="shortcuts">
-      <kbd>Esc</kbd> restart · <kbd>Enter</kbd> new line · <kbd>Tab</kbd> indent · a wrong key turns pink, so press the right one to continue
-    </div>
-  </main>
-
-  <!-- ===================== STATS ===================== -->
-  <main id="statsView" hidden>
-    <h1 class="page-title">Your progress</h1>
-    <div class="tiles" id="statTiles"></div>
-
-    <section class="card">
-      <div class="card-head">
-        <h2>Speed over time</h2>
-        <span class="legend"><i class="lg-wpm"></i>WPM <i class="lg-acc"></i>Accuracy %</span>
-      </div>
-      <div class="fig"><svg id="historyChart"></svg></div>
-      <p class="empty" id="historyEmpty">Finish a few rounds to see your speed chart.</p>
-    </section>
-
-    <div class="two-col">
-      <section class="card">
-        <div class="card-head"><h2>Key heatmap</h2><span class="legend"><i class="lg-good"></i>accurate <i class="lg-bad"></i>often missed</span></div>
-        <div class="keyboard small" id="heatmap"></div>
-        <p class="empty small-note">Hover over a key to see its accuracy and speed.</p>
-      </section>
-      <section class="card">
-        <h2>Weakest keys</h2>
-        <div id="weakList"></div>
-        <button class="btn primary" id="smartFromStats">Practise weak keys</button>
-      </section>
-    </div>
-
-    <section class="card">
-      <h2>Badges <span class="muted" id="badgeCount"></span></h2>
-      <div class="badges" id="badgeGrid"></div>
-    </section>
-
-    <section class="card">
-      <h2>Move your progress to another computer</h2>
-      <p class="card-text">Your stars and stats are saved in <b>this browser only</b>. To continue on another computer, copy your progress code here, send it to yourself (by email, for example), then paste it into PyType on the other computer.</p>
-      <div class="transfer">
-        <div>
-          <h3>1. On this computer</h3>
-          <button class="btn primary" id="exportBtn">Copy my progress code</button>
-          <textarea id="exportBox" readonly hidden spellcheck="false" aria-label="Your progress code"></textarea>
-          <p class="form-msg" id="exportMsg" role="status"></p>
-        </div>
-        <div>
-          <h3>2. On the other computer</h3>
-          <textarea id="importBox" spellcheck="false" placeholder="Paste a progress code here" aria-label="Paste a progress code"></textarea>
-          <button class="btn" id="importBtn">Load progress</button>
-          <p class="form-msg" id="importMsg" role="status"></p>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ===================== RESULTS ===================== -->
-  <div class="overlay" id="resultsOverlay" hidden>
-    <div class="modal">
-      <div class="big-stars" id="resStars"></div>
-      <h2 id="resultTitle"></h2>
-      <p class="result-sub" id="resultSub"></p>
-      <div class="result-stats">
-        <div class="s-wpm"><span id="resWpm"></span><small>WPM</small></div>
-        <div class="s-acc"><span id="resAcc"></span><small>Accuracy</small></div>
-        <div class="s-err"><span id="resErr"></span><small>Errors</small></div>
-        <div class="s-time"><span id="resTime"></span><small>Time</small></div>
-      </div>
-      <div class="fig small-fig"><svg id="roundChart"></svg></div>
-      <p class="chart-note">Your speed during this round, second by second. Pink dots are mistakes.</p>
-      <div class="missed" id="resMissed"></div>
-      <div class="new-badges" id="resBadges"></div>
-      <div class="modal-actions">
-        <button class="btn ghost" id="resMenu">Levels</button>
-        <button class="btn" id="resRetry">Try again</button>
-        <button class="btn primary" id="resNext">Next level →</button>
-      </div>
-      <p class="modal-hint">Press <kbd>Enter</kbd> to continue</p>
+<!-- ===================== CUSTOM TEXT ===================== -->
+<div class="overlay" id="customOverlay" hidden>
+  <div class="modal wide" role="dialog" aria-labelledby="customTitle">
+    <h2 id="customTitle">Your own practice text</h2>
+    <p class="result-sub">Paste terms from your lectures or code from your assignments. Put one item on each line. To add a meaning for Learn mode, write <code>term :: meaning</code>.</p>
+    <textarea id="customText" spellcheck="false" placeholder="list comprehension :: builds a list in one line&#10;def area(r): return 3.14 * r ** 2&#10;polymorphism"></textarea>
+    <div class="modal-actions">
+      <button class="btn ghost" id="customCancel">Cancel</button>
+      <button class="btn primary" id="customStart">Save &amp; practise</button>
     </div>
   </div>
+</div>
 
-  <!-- ===================== SHARE ===================== -->
-  <div class="overlay" id="shareOverlay" hidden>
-    <div class="modal">
-      <h2>Share PyType</h2>
-      <p class="result-sub">Send this link to a friend, or to yourself to open on another computer.</p>
-      <div class="share-row">
-        <input id="shareLink" readonly aria-label="Link to PyType">
-        <button class="btn primary" id="shareCopy">Copy</button>
-      </div>
-      <p class="form-msg" id="shareMsg" role="status"></p>
-      <div class="modal-actions"><button class="btn ghost" id="shareClose">Close</button></div>
-    </div>
-  </div>
-
-  <!-- ===================== CUSTOM TEXT ===================== -->
-  <div class="overlay" id="customOverlay" hidden>
-    <div class="modal wide">
-      <h2>Your own practice text</h2>
-      <p class="result-sub">Paste terms from your lectures or code from your assignments. Put one item on each line. To add a meaning for Learn mode, write <code>term :: meaning</code>.</p>
-      <textarea id="customText" spellcheck="false" placeholder="list comprehension :: builds a list in one line&#10;def area(r): return 3.14 * r ** 2&#10;polymorphism"></textarea>
-      <div class="modal-actions">
-        <button class="btn ghost" id="customCancel">Cancel</button>
-        <button class="btn primary" id="customStart">Save &amp; practise</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="data/levels.js"></script>
-  <script src="js/keyboard.js"></script>
-  <script src="js/sound.js"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/app.js"></script>
+<script src="js/version.js"></script>
+<script src="data/levels.js"></script>
+<script src="data/codelab.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/store.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

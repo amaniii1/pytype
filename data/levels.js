@@ -1,26 +1,28 @@
 /*
- * PyType level data
- * =================
- * This is the ONLY file you need to edit to add or change practice content.
+ * PyType typing lessons
+ * =====================
+ * This is the file to edit to add or change typing practice.
+ * (The Code Lab exercises live in data/codelab.js.)
  *
- * Each level has:
- *   id          unique short name (letters, no spaces)
- *   track       "basics" (Touch Typing Basics) or "python" (Python & Tech).
- *               Levels unlock one after another inside their own track.
- *   targetWpm   speed needed for 3 stars (optional, default 25)
- *   name        title shown on the level card
- *   description one line shown under the title
+ * TRACKS groups the lessons into topics. Every lesson is open: there is no locking.
+ *
+ * Each lesson has:
+ *   id          unique short name (letters, no spaces). Don't change it later:
+ *               saved stars and scores use it.
+ *   track       which topic it belongs to (an id from TRACKS)
+ *   targetWpm   speed needed for 3 stars
+ *   name        title shown on the lesson card
+ *   description one line under the title
  *   type        "words"    -> items are mixed and joined with spaces
  *               "lines"    -> a few items are typed, one per line
  *               "snippets" -> one multi-line item is typed per round
- *   items       the things to type. Each item is either
- *                 ["text to type", "short explanation shown in Learn mode"]
+ *   items       the things to type. Each item is
+ *                 ["text to type", "English explanation", "Arabic explanation"]
  *               or, for multi-line code,
- *                 { text: code`...`, info: "explanation" }
+ *                 { text: code`...`, info: "English", ar: "Arabic" }
  *
- * `code` (defined below) removes the common indentation from a template
- * string, so you can indent snippets naturally inside this file.
- * Backslashes are kept as typed, so code`print("\n")` types a real \n.
+ * `code` (defined below) removes the common indentation from a template string,
+ * so snippets can be indented naturally in this file. Backslashes stay as typed.
  */
 
 function code(strings, ...values) {
@@ -34,581 +36,484 @@ function code(strings, ...values) {
   return lines.map((l) => l.slice(indent).trimEnd()).join("\n");
 }
 
+const TRACKS = [
+  { id: "keyboard", name: "Keyboard Basics", ar: "أساسيات لوحة المفاتيح",
+    desc: "Learn where every key is, row by row, using Python words." },
+  { id: "python", name: "Python", ar: "بايثون",
+    desc: "Keywords, built-ins, symbols, vocabulary and real code." },
+  { id: "ai", name: "AI & Machine Learning", ar: "الذكاء الاصطناعي وتعلّم الآلة",
+    desc: "The words, tools and code used in AI engineering." },
+];
+
 const LEVELS = [
   // ================================================================
-  // TRACK 1: TOUCH TYPING BASICS (learn the keyboard row by row)
+  // KEYBOARD BASICS
   // ================================================================
   {
     id: "homerow",
-    track: "basics",
+    track: "keyboard",
     targetWpm: 18,
     name: "Home Row",
     description: "Rest your fingers on A S D F and J K L ;. Feel the bumps on F and J.",
     type: "words",
     items: [
-      ["as", "Python keyword that gives something a nickname: import numpy as np."],
-      ["all", "all() is True when every item is true."],
-      ["add", "set.add() puts one item into a set."],
-      ["has", "Common start of names like has_errors (True or False)."],
-      ["hash", "hash() turns a value into a number. Dictionaries use it to find keys fast."],
-      ["flask", "Flask is a popular Python tool for building websites."],
-      ["dash", "Dash is a Python library for making data dashboards."],
-      ["dask", "Dask is a Python library for working with very big data."],
-      ["kafka", "Apache Kafka sends streams of messages between programs."],
-      ["flag", "A True/False variable that remembers if something happened."],
-      ["flags", "Options you add to a command, like --help."],
-      ["flash", "Flash memory: storage that keeps data with the power off (USB sticks)."],
-      ["lag", "A delay between doing something and seeing the result."],
-      ["ssh", "Secure Shell: a safe way to control another computer remotely."],
-      ["sha", "SHA: a family of hash methods used in security."],
-      ["sdk", "Software Development Kit: a set of tools for building apps."],
-      ["ssd", "Solid State Drive: fast storage with no moving parts."],
-      ["hdd", "Hard Disk Drive: older storage with a spinning disk."],
-      ["js", "Short for JavaScript, the language of web pages."],
-      ["ls", "Terminal command that lists the files in a folder."],
-      ["df", "Common name for a pandas DataFrame (a table of data)."],
-      ["dll", "A Windows file that holds code other programs can share."],
-      ["dag", "Directed Acyclic Graph: tasks linked by arrows, with no loops."],
-      ["glsl", "The language used to write graphics shaders for games."],
-      ["sh", "Short for shell: the program that runs terminal commands."],
+      ["as", "Keyword that gives something a nickname: import numpy as np.", "كلمة محجوزة تعطي اسماً مختصراً لشيء ما، مثل: import numpy as np."],
+      ["all", "all() is True when every item is true.", "الدالة all() تُرجع True إذا كانت كل العناصر صحيحة."],
+      ["add", "set.add() puts one item into a set.", "الدالة set.add() تضيف عنصراً واحداً إلى المجموعة."],
+      ["hash", "hash() turns a value into a number. Dictionaries use it to find keys fast.", "الدالة hash() تحوّل القيمة إلى رقم، وتستخدمه القواميس للعثور على المفاتيح بسرعة."],
+      ["has", "Common start of True/False names, like has_errors.", "بداية شائعة لأسماء المتغيرات المنطقية مثل has_errors."],
+      ["df", "The usual name for a pandas DataFrame (a table of data).", "الاسم المعتاد لجدول بيانات pandas (DataFrame)."],
+      ["dfs", "A list of several DataFrames.", "قائمة تحتوي على عدة جداول بيانات."],
+      ["dd", "Usual nickname for dask.dataframe: import dask.dataframe as dd.", "الاسم المختصر المعتاد لمكتبة dask.dataframe."],
+      ["ssl", "Python module for secure (encrypted) internet connections.", "وحدة في بايثون للاتصالات الآمنة والمشفّرة عبر الإنترنت."],
+      ["flask", "Flask is a popular Python tool for building websites.", "Flask أداة مشهورة في بايثون لبناء المواقع."],
+      ["dask", "Dask is a Python library for working with very big data.", "Dask مكتبة بايثون للتعامل مع البيانات الضخمة جداً."],
+      ["dash", "Dash is a Python library for making data dashboards.", "Dash مكتبة بايثون لصنع لوحات عرض البيانات."],
+      ["flag", "A True/False variable that remembers if something happened.", "متغير منطقي (صح/خطأ) يتذكّر إن حدث شيء ما."],
+      ["flags", "Extra options, e.g. the flags argument in the re module.", "خيارات إضافية، مثل المعامل flags في وحدة re."],
+      ["dag", "A graph of tasks with arrows and no loops, used by Airflow.", "رسم بياني للمهام بأسهم ومن دون حلقات، تستخدمه أداة Airflow."],
+      ["hdf", "HDF5: a file format for big data. pandas can save to it.", "HDF5 صيغة ملفات للبيانات الكبيرة، ويمكن لـ pandas الحفظ بها."],
+      ["half", "np.half is a small 16-bit decimal number type in NumPy.", "النوع np.half رقم عشري صغير بحجم 16 بت في NumPy."],
+      ["dl", "Short for deep learning.", "اختصار لـ التعلّم العميق."],
+      ["sdk", "Software Development Kit: a set of tools, e.g. the AWS SDK boto3.", "حزمة أدوات تطوير البرمجيات، مثل boto3 الخاصة بـ AWS."],
+      ["a; d", "A semicolon puts two statements on one line (rarely used).", "الفاصلة المنقوطة تضع أمرين في سطر واحد (نادراً ما تُستخدم)."],
     ],
   },
   {
     id: "toprow",
-    track: "basics",
+    track: "keyboard",
     targetWpm: 20,
     name: "Top Row",
     description: "Reach up to Q W E R T Y U I O P, then return to the home row.",
     type: "words",
     items: [
-      ["pip", "pip installs Python packages: pip install requests."],
-      ["type", "type() tells you what kind of object something is."],
-      ["tuple", "An ordered collection that can't be changed: (1, 2)."],
-      ["write", "file.write() saves text to a file."],
-      ["query", "A request for data, often to a database."],
-      ["route", "A URL path in a web app, e.g. /home."],
-      ["true", "Lowercase true is JSON. Python writes True."],
-      ["false", "Lowercase false is JSON. Python writes False."],
-      ["retry", "Try an action again after it fails."],
-      ["yield", "Gives one value from a generator, then pauses."],
-      ["sqlite", "SQLite: a small database built into Python (sqlite3)."],
-      ["while", "Loop while a condition is true."],
-      ["keys", "dict.keys() gives all the keys of a dictionary."],
-      ["split", "str.split() breaks text into a list."],
-      ["strip", "str.strip() removes spaces from the ends."],
-      ["upper", "str.upper() makes text UPPERCASE."],
-      ["path", "Where a file lives, e.g. docs/notes.txt."],
-      ["request", "A message a client sends to a server."],
-      ["elif", "Else-if: checks another condition."],
-      ["try", "Starts a block that may raise an error."],
-      ["iter", "iter() makes an iterator from a collection."],
-      ["output", "What a program produces."],
-      ["repo", "Short for repository: a project tracked by Git."],
-      ["get", "dict.get() looks up a key safely."],
-      ["key", "The name used to look up a value in a dict."],
-      ["self", "The current object inside a class."],
+      ["def", "Starts a function definition.", "تبدأ تعريف دالة."],
+      ["for", "Loops over each item.", "تكرار على كل عنصر."],
+      ["if", "Runs code only when a condition is true.", "تنفّذ الكود فقط إذا كان الشرط صحيحاً."],
+      ["try", "Starts a block that may raise an error.", "تبدأ جزءاً من الكود قد يحدث فيه خطأ."],
+      ["elif", "Else-if: checks another condition.", "وإلا إذا: تفحص شرطاً آخر."],
+      ["yield", "Gives one value from a generator, then pauses.", "تعطي قيمة واحدة من المولّد ثم تتوقف مؤقتاً."],
+      ["while", "Loops while a condition stays true.", "تكرار ما دام الشرط صحيحاً."],
+      ["await", "Waits for async code to finish.", "تنتظر انتهاء الكود غير المتزامن."],
+      ["assert", "Stops with an error if a condition is false. Used in tests.", "توقف البرنامج بخطأ إذا كان الشرط خاطئاً، وتُستخدم في الاختبارات."],
+      ["type", "type() tells you what kind of value something is.", "الدالة type() تخبرك بنوع القيمة."],
+      ["tuple", "An ordered collection that can't be changed: (1, 2).", "مجموعة مرتبة لا يمكن تعديلها: (1, 2)."],
+      ["str", "The text type.", "نوع البيانات النصية."],
+      ["float", "The decimal number type: 3.14.", "نوع الأرقام العشرية: 3.14."],
+      ["split", "str.split() breaks text into a list of words.", "الدالة split() تقسم النص إلى قائمة كلمات."],
+      ["strip", "str.strip() removes spaces from both ends.", "الدالة strip() تحذف المسافات من الطرفين."],
+      ["upper", "str.upper() makes text UPPERCASE.", "الدالة upper() تحوّل النص إلى أحرف كبيرة."],
+      ["title", "str.title() Makes Each Word Start With A Capital.", "الدالة title() تجعل أول حرف من كل كلمة كبيراً."],
+      ["isdigit", "str.isdigit() checks if text is only numbers.", "الدالة isdigit() تتحقق إن كان النص أرقاماً فقط."],
+      ["update", "dict.update() adds keys from another dictionary.", "الدالة update() تضيف مفاتيح من قاموس آخر."],
+      ["sorted", "sorted() returns a new sorted list.", "الدالة sorted() تُرجع قائمة جديدة مرتبة."],
+      ["filter", "filter() keeps only the items that pass a test.", "الدالة filter() تُبقي العناصر التي تنجح في الاختبار فقط."],
+      ["repr", "repr() shows a value the way a programmer would write it.", "الدالة repr() تعرض القيمة كما يكتبها المبرمج."],
+      ["pip", "pip installs Python packages: pip install requests.", "الأداة pip تثبّت حزم بايثون، مثل: pip install requests."],
+      ["pytest", "pytest is the most popular tool for testing Python code.", "pytest أشهر أداة لاختبار كود بايثون."],
+      ["requests", "requests is a library for getting data from websites.", "requests مكتبة لجلب البيانات من المواقع."],
+      ["jupyter", "Jupyter notebooks mix code, results and notes. Popular in AI.", "دفاتر Jupyter تجمع الكود والنتائج والملاحظات، وهي شائعة في الذكاء الاصطناعي."],
+      ["dataset", "A collection of data used to train or test a model.", "مجموعة بيانات تُستخدم لتدريب النموذج أو اختباره."],
+      ["dtype", "The data type of a NumPy array, e.g. float64.", "نوع بيانات مصفوفة NumPy، مثل float64."],
+      ["shape", "The size of an array, e.g. (3, 4) = 3 rows, 4 columns.", "أبعاد المصفوفة، مثل (3, 4) أي 3 صفوف و4 أعمدة."],
+      ["reshape", "Changes an array's shape without changing its data.", "تغيّر أبعاد المصفوفة دون تغيير بياناتها."],
+      ["fit", "model.fit() trains a model on data.", "الدالة fit() تدرّب النموذج على البيانات."],
+      ["relu", "ReLU: a common activation function. Negatives become 0.", "دالة تفعيل شائعة تحوّل القيم السالبة إلى صفر."],
+      ["keras", "Keras is an easy library for building neural networks.", "Keras مكتبة سهلة لبناء الشبكات العصبية."],
     ],
   },
   {
     id: "bottomrow",
-    track: "basics",
+    track: "keyboard",
     targetWpm: 20,
     name: "Bottom Row",
     description: "Curl down to Z X C V B N M , . / without looking.",
     type: "words",
     items: [
-      ["zip", "zip() pairs items from two lists."],
-      ["max", "max() returns the biggest value."],
-      ["min", "min() returns the smallest value."],
-      ["class", "Defines a blueprint for objects."],
-      ["lambda", "A tiny anonymous function."],
-      ["number", "A numeric value: int, float or complex."],
-      ["boolean", "True or False."],
-      ["index", "The position of an item. Python counts from 0."],
-      ["except", "Catches an error raised in a try block."],
-      ["continue", "Skips to the next loop round."],
-      ["break", "Leaves a loop immediately."],
-      ["binary", "Base-2 numbers: 0 and 1."],
-      ["vector", "A list of numbers with a direction, used in maths and ML."],
-      ["matrix", "A grid of numbers in rows and columns."],
-      ["numpy", "NumPy: Python's main library for fast number arrays."],
-      ["enum", "A set of named constant values."],
-      ["json", "Python module for reading and writing JSON data."],
-      ["cmd", "Short for command line."],
-      ["mean", "The average: sum divided by count."],
-      ["column", "A vertical slice of a table."],
-      ["compile", "Turn code into a program the computer can run."],
-      ["codebase", "All the code that makes up one project."],
-      ["a, b", "A comma separates items."],
-      ["x.y", "A dot reaches an attribute: obj.name."],
-      ["a/b", "Slash is division in Python."],
+      ["print", "print() shows output on the screen.", "الدالة print() تعرض النتيجة على الشاشة."],
+      ["input", "input() reads text typed by the user.", "الدالة input() تقرأ نصاً يكتبه المستخدم."],
+      ["range", "range(5) gives the numbers 0, 1, 2, 3, 4.", "الدالة range(5) تعطي الأرقام 0 و1 و2 و3 و4."],
+      ["len", "len() counts the items in something.", "الدالة len() تعدّ العناصر."],
+      ["import", "Loads a module so you can use it.", "تحمّل وحدة لتتمكن من استخدامها."],
+      ["class", "Defines a blueprint for creating objects.", "تعرّف قالباً لإنشاء الكائنات."],
+      ["lambda", "A tiny function without a name.", "دالة صغيرة من دون اسم."],
+      ["zip", "zip() pairs items from two lists.", "الدالة zip() تجمع عناصر قائمتين على شكل أزواج."],
+      ["max", "max() returns the biggest value.", "الدالة max() تُرجع أكبر قيمة."],
+      ["min", "min() returns the smallest value.", "الدالة min() تُرجع أصغر قيمة."],
+      ["index", "The position of an item. Python counts from 0.", "موقع العنصر، وبايثون يبدأ العدّ من صفر."],
+      ["except", "Catches an error raised in a try block.", "تلتقط الخطأ الذي حدث داخل try."],
+      ["continue", "Skips to the next round of a loop.", "تنتقل إلى الدورة التالية من الحلقة."],
+      ["break", "Leaves a loop immediately.", "تخرج من الحلقة فوراً."],
+      ["bool", "The True/False type.", "نوع البيانات المنطقية: صح أو خطأ."],
+      ["enumerate", "enumerate() gives each item with its number.", "الدالة enumerate() تعطي كل عنصر مع رقمه."],
+      ["isinstance", "Checks if a value is of a certain type.", "تتحقق إن كانت القيمة من نوع معيّن."],
+      ["numpy", "NumPy: Python's main library for fast number arrays.", "NumPy المكتبة الأساسية في بايثون للمصفوفات الرقمية السريعة."],
+      ["pandas", "pandas: the library for tables of data.", "pandas مكتبة التعامل مع جداول البيانات."],
+      ["sklearn", "scikit-learn: the classic machine learning library.", "scikit-learn المكتبة الكلاسيكية لتعلّم الآلة."],
+      ["matplotlib", "matplotlib draws charts and graphs.", "matplotlib مكتبة لرسم المخططات والرسوم البيانية."],
+      ["predict", "model.predict() makes guesses on new data.", "الدالة predict() تجعل النموذج يتنبأ بنتائج بيانات جديدة."],
+      ["epoch", "One full pass of training over the whole dataset.", "دورة تدريب كاملة على كل البيانات."],
+      ["batch", "A small group of examples the model learns from at once.", "مجموعة صغيرة من الأمثلة يتعلّم منها النموذج دفعة واحدة."],
+      ["tensor", "A multi-dimensional array of numbers, used in deep learning.", "مصفوفة أرقام متعددة الأبعاد تُستخدم في التعلّم العميق."],
+      ["np.mean", "The average of an array.", "المتوسط الحسابي للمصفوفة."],
+      ["df.columns", "The column names of a DataFrame.", "أسماء أعمدة جدول البيانات."],
+      ["a, b", "A comma separates items.", "الفاصلة تفصل بين العناصر."],
+      ["a / b", "Slash is division.", "الشرطة المائلة تعني القسمة."],
     ],
   },
   {
     id: "numshift",
-    track: "basics",
+    track: "keyboard",
     targetWpm: 16,
-    name: "Numbers & Shift",
-    description: "Capital letters, digits and symbols. Shift with the opposite hand.",
+    name: "Numbers & Symbols",
+    description: "Capitals, digits and symbols. Press Shift with the opposite hand.",
     type: "words",
     items: [
-      ["True", "Capital T: hold Right Shift and press T with your left index."],
-      ["False", "Python's false value."],
-      ["None", "Python's 'nothing' value."],
-      ["x = 42", "Assign 42 to x."],
-      ["range(10)", "The numbers 0 to 9."],
-      ["PI = 3.14", "Constants are written in CAPITALS."],
-      ["Python 3.12", "A recent Python version."],
-      ["HTTP 404", "Status code meaning 'Not Found'."],
-      ["HTTP 200", "Status code meaning 'OK'."],
-      ["x[0]", "The first item of a list."],
-      ["print(\"Hi!\")", "Brackets and quotes need Shift."],
-      ["2 ** 8", "2 to the power of 8 is 256."],
-      ["@property", "A decorator that makes a method act like an attribute."],
-      ["# TODO", "A comment reminding you of unfinished work."],
-      ["a != b", "Not equal."],
-      ["UTF-8", "The most common text encoding."],
-      ["ASCII", "An old 7-bit character code: 'A' is 65."],
-      ["CPU", "Central Processing Unit: the computer's brain."],
-      ["RAM", "Random Access Memory: fast, temporary storage."],
-      ["$HOME", "An environment variable pointing to your home folder."],
-      ["100%", "Percent sign: Shift + 5."],
-      ["(a + b) * c", "Brackets change the order of operations."],
-      ["{1, 2, 3}", "A set of three numbers."],
-      ["Guido", "Guido van Rossum created Python in 1991."],
-      ["Ada", "Ada Lovelace wrote the first computer program, in the 1840s."],
+      ["True", "Python's true value. Capital T!", "قيمة الصح في بايثون، بحرف T كبير."],
+      ["False", "Python's false value.", "قيمة الخطأ في بايثون."],
+      ["None", "Python's 'nothing' value.", "قيمة 'لا شيء' في بايثون."],
+      ["x = 42", "Store 42 in the variable x.", "خزّن الرقم 42 في المتغير x."],
+      ["x += 1", "Add 1 to x.", "أضف 1 إلى x."],
+      ["range(10)", "The numbers 0 to 9.", "الأرقام من 0 إلى 9."],
+      ["PI = 3.14", "Constants are written in CAPITALS.", "الثوابت تُكتب بأحرف كبيرة."],
+      ["2 ** 8", "2 to the power of 8 = 256.", "2 أُس 8 يساوي 256."],
+      ["7 % 2", "Remainder of 7 divided by 2 = 1.", "باقي قسمة 7 على 2 يساوي 1."],
+      ["x[0]", "The first item of a list.", "العنصر الأول في القائمة."],
+      ["x[-1]", "The last item of a list.", "العنصر الأخير في القائمة."],
+      ["print(\"Hi!\")", "Brackets and quotes need Shift.", "الأقواس وعلامات التنصيص تحتاج إلى Shift."],
+      ["f\"{name}!\"", "An f-string puts a variable inside text.", "نص f يضع قيمة متغير داخل النص."],
+      ["@property", "A decorator that makes a method act like a value.", "مُزخرف يجعل الدالة تعمل كأنها قيمة."],
+      ["# TODO", "A comment reminding you of unfinished work.", "تعليق يذكّرك بعمل لم يكتمل."],
+      ["a != b", "Not equal.", "لا يساوي."],
+      ["a >= b", "Greater than or equal.", "أكبر من أو يساوي."],
+      ["{1, 2, 3}", "A set of three numbers.", "مجموعة من ثلاثة أرقام."],
+      ["{\"a\": 1}", "A dictionary with one key and value.", "قاموس فيه مفتاح واحد وقيمته."],
+      ["(a + b) * c", "Brackets change the order of maths.", "الأقواس تغيّر ترتيب العمليات الحسابية."],
+      ["__init__", "The method that sets up a new object.", "الدالة التي تجهّز الكائن الجديد."],
+      ["*args", "Collects extra arguments into a tuple.", "تجمع المعاملات الإضافية في tuple."],
+      ["**kwargs", "Collects extra named arguments into a dict.", "تجمع المعاملات المسمّاة الإضافية في قاموس."],
+      ["Python 3.12", "A recent version of Python.", "إصدار حديث من بايثون."],
+      ["round(3.14159, 2)", "Rounds to 2 decimal places: 3.14.", "تقرّب الرقم إلى منزلتين عشريتين: 3.14."],
     ],
   },
 
   // ================================================================
-  // TRACK 2: PYTHON & TECH
+  // PYTHON
   // ================================================================
   {
     id: "basics",
     track: "python",
     targetWpm: 22,
     name: "Python Warm-up",
-    description: "Short lowercase Python words to warm up your fingers.",
+    description: "Short Python words to warm up your fingers.",
     type: "words",
     items: [
-      ["def", "Starts a function definition: def greet():"],
-      ["if", "Runs a block only when a condition is true."],
-      ["for", "Loops over each item in a sequence."],
-      ["in", "Checks membership, or loops: for x in items."],
-      ["and", "True only if both sides are true."],
-      ["or", "True if at least one side is true."],
-      ["not", "Flips True to False and back."],
-      ["is", "Checks if two names point to the same object."],
-      ["int", "Whole number type: 42, -7, 0."],
-      ["str", "Text type: 'hello'."],
-      ["list", "Ordered, changeable collection: [1, 2, 3]."],
-      ["dict", "Key-value mapping: {'a': 1}."],
-      ["set", "Unordered collection of unique items."],
-      ["len", "Returns how many items something has."],
-      ["else", "Runs when the if condition was false."],
-      ["elif", "Short for 'else if': checks another condition."],
-      ["try", "Starts a block that might raise an error."],
-      ["pass", "Does nothing. A placeholder for empty blocks."],
-      ["del", "Deletes a name or an item: del items[0]."],
-      ["as", "Gives something a new name: import numpy as np."],
-      ["with", "Opens a context, e.g. a file that closes itself."],
-      ["bool", "True/False type."],
-      ["self", "The current object inside a class method."],
-      ["args", "Common name for extra positional arguments."],
-      ["sum", "Adds up all numbers in an iterable."],
-      ["max", "Returns the largest item."],
-      ["min", "Returns the smallest item."],
-      ["map", "Applies a function to every item."],
-      ["zip", "Pairs up items from several iterables."],
-      ["abs", "Absolute value: abs(-5) is 5."],
-      ["bug", "A mistake in code that causes wrong behaviour."],
-      ["code", "Instructions written for a computer."],
-      ["data", "Information a program works with."],
-      ["loop", "Code that repeats."],
-      ["file", "Stored data on disk, opened with open()."],
-      ["main", "The entry point of a program."],
+      ["def", "Defines a function: def greet():", "تعرّف دالة: def greet():"],
+      ["if", "Runs code only when a condition is true.", "تنفّذ الكود فقط إذا كان الشرط صحيحاً."],
+      ["for", "Loops over each item in a sequence.", "تكرار على كل عنصر في سلسلة."],
+      ["in", "Checks membership, or loops: for x in items.", "تفحص وجود عنصر، أو تُستخدم في الحلقات."],
+      ["and", "True only if both sides are true.", "صحيحة فقط إذا كان الطرفان صحيحين."],
+      ["or", "True if at least one side is true.", "صحيحة إذا كان أحد الطرفين صحيحاً على الأقل."],
+      ["not", "Flips True to False and False to True.", "تعكس الصح إلى خطأ والخطأ إلى صح."],
+      ["is", "Checks if two names point to the same object.", "تتحقق إن كان اسمان يشيران إلى الكائن نفسه."],
+      ["int", "The whole number type: 42, -7, 0.", "نوع الأعداد الصحيحة: 42 و-7 و0."],
+      ["str", "The text type: 'hello'.", "نوع النصوص: 'hello'."],
+      ["list", "An ordered, changeable collection: [1, 2, 3].", "مجموعة مرتبة قابلة للتعديل: [1, 2, 3]."],
+      ["dict", "Key-value pairs: {'a': 1}.", "أزواج مفتاح وقيمة: {'a': 1}."],
+      ["set", "A collection of unique items.", "مجموعة من العناصر غير المكررة."],
+      ["len", "Returns how many items something has.", "تُرجع عدد العناصر."],
+      ["else", "Runs when the if condition was false.", "تُنفَّذ عندما يكون شرط if خاطئاً."],
+      ["elif", "Short for 'else if'.", "اختصار لـ 'وإلا إذا'."],
+      ["try", "Starts error handling.", "تبدأ معالجة الأخطاء."],
+      ["pass", "Does nothing. A placeholder.", "لا تفعل شيئاً، وتُستخدم كمكان مؤقت."],
+      ["with", "Opens something that closes itself, like a file.", "تفتح شيئاً يُغلق تلقائياً، مثل الملف."],
+      ["self", "The current object inside a class.", "الكائن الحالي داخل الصنف."],
+      ["sum", "Adds up all the numbers.", "تجمع كل الأرقام."],
+      ["max", "Returns the largest item.", "تُرجع أكبر عنصر."],
+      ["abs", "Absolute value: abs(-5) is 5.", "القيمة المطلقة: abs(-5) تساوي 5."],
+      ["map", "Applies a function to every item.", "تطبّق دالة على كل عنصر."],
+      ["open", "Opens a file.", "تفتح ملفاً."],
+      ["print", "Shows output on the screen.", "تعرض النتيجة على الشاشة."],
+      ["return", "Sends a value back from a function.", "تُرجع قيمة من الدالة."],
+      ["import", "Loads a module.", "تحمّل وحدة برمجية."],
     ],
   },
-
-  // ------------------------------------------------------------------ 2
   {
     id: "keywords",
     track: "python",
     targetWpm: 24,
-    name: "Keyword Cadet",
+    name: "Keywords",
     description: "Every reserved keyword in Python 3.",
     type: "words",
     items: [
-      ["False", "Boolean false value."],
-      ["None", "Represents 'no value'. Functions return it by default."],
-      ["True", "Boolean true value."],
-      ["and", "Logical AND."],
-      ["as", "Creates an alias in imports, with and except."],
-      ["assert", "Raises AssertionError if a condition is false. Great for tests."],
-      ["async", "Declares a coroutine: async def fetch():"],
-      ["await", "Waits for a coroutine to finish inside async code."],
-      ["break", "Exits the nearest loop immediately."],
-      ["class", "Defines a new type of object."],
-      ["continue", "Skips to the next loop iteration."],
-      ["def", "Defines a function."],
-      ["del", "Deletes a variable, list item or dict key."],
-      ["elif", "Else-if branch."],
-      ["else", "Fallback branch. Also works after loops and try."],
-      ["except", "Catches an exception raised in a try block."],
-      ["finally", "Always runs after try, error or not."],
-      ["for", "Iterates over a sequence."],
-      ["from", "Imports specific names: from math import pi."],
-      ["global", "Lets a function change a module-level variable."],
-      ["if", "Conditional branch."],
-      ["import", "Loads a module."],
-      ["in", "Membership test or loop target."],
-      ["is", "Identity test: x is None."],
-      ["lambda", "Small anonymous function: lambda x: x * 2."],
-      ["nonlocal", "Changes a variable from the enclosing function."],
-      ["not", "Logical NOT."],
-      ["or", "Logical OR."],
-      ["pass", "Empty statement placeholder."],
-      ["raise", "Throws an exception: raise ValueError('bad')."],
-      ["return", "Sends a value back from a function."],
-      ["try", "Starts error handling."],
-      ["while", "Loops while a condition stays true."],
-      ["with", "Context manager: handles setup and cleanup."],
-      ["yield", "Produces a value from a generator, then pauses."],
-      ["match", "Soft keyword: structural pattern matching (3.10+)."],
-      ["case", "Soft keyword: one pattern inside a match block."],
+      ["False", "The Boolean false value.", "القيمة المنطقية خطأ."],
+      ["None", "Means 'no value'. Functions return it by default.", "تعني 'لا قيمة'، وتُرجعها الدوال افتراضياً."],
+      ["True", "The Boolean true value.", "القيمة المنطقية صح."],
+      ["and", "Logical AND.", "العملية المنطقية 'و'."],
+      ["as", "Gives a nickname in imports, with and except.", "تعطي اسماً مختصراً في import وwith وexcept."],
+      ["assert", "Raises an error if a condition is false.", "تُطلق خطأً إذا كان الشرط خاطئاً."],
+      ["async", "Declares code that can wait without blocking.", "تعرّف كوداً يمكنه الانتظار دون إيقاف البرنامج."],
+      ["await", "Waits for async code to finish.", "تنتظر انتهاء الكود غير المتزامن."],
+      ["break", "Exits the nearest loop now.", "تخرج من أقرب حلقة فوراً."],
+      ["class", "Defines a new type of object.", "تعرّف نوعاً جديداً من الكائنات."],
+      ["continue", "Skips to the next loop round.", "تنتقل إلى دورة الحلقة التالية."],
+      ["def", "Defines a function.", "تعرّف دالة."],
+      ["del", "Deletes a variable, list item or dict key.", "تحذف متغيراً أو عنصراً من قائمة أو مفتاحاً من قاموس."],
+      ["elif", "Else-if branch.", "فرع 'وإلا إذا'."],
+      ["else", "The fallback branch.", "الفرع البديل."],
+      ["except", "Catches an error from a try block.", "تلتقط خطأً من جزء try."],
+      ["finally", "Always runs after try, error or not.", "تُنفَّذ دائماً بعد try سواء حدث خطأ أم لا."],
+      ["for", "Loops over a sequence.", "تكرار على سلسلة."],
+      ["from", "Imports specific names: from math import pi.", "تستورد أسماء محددة: from math import pi."],
+      ["global", "Lets a function change a variable outside it.", "تسمح للدالة بتعديل متغير خارجها."],
+      ["if", "A conditional branch.", "فرع شرطي."],
+      ["import", "Loads a module.", "تحمّل وحدة برمجية."],
+      ["in", "Membership test or loop target.", "فحص وجود عنصر أو هدف الحلقة."],
+      ["is", "Identity test: x is None.", "فحص التطابق: x is None."],
+      ["lambda", "A small function without a name: lambda x: x * 2.", "دالة صغيرة بلا اسم: lambda x: x * 2."],
+      ["nonlocal", "Changes a variable from the outer function.", "تعدّل متغيراً من الدالة الخارجية."],
+      ["not", "Logical NOT.", "النفي المنطقي."],
+      ["or", "Logical OR.", "العملية المنطقية 'أو'."],
+      ["pass", "An empty statement placeholder.", "جملة فارغة تُستخدم كمكان مؤقت."],
+      ["raise", "Throws an error: raise ValueError('bad').", "تُطلق خطأً: raise ValueError('bad')."],
+      ["return", "Sends a value back from a function.", "تُرجع قيمة من الدالة."],
+      ["try", "Starts error handling.", "تبدأ معالجة الأخطاء."],
+      ["while", "Loops while a condition stays true.", "تكرار ما دام الشرط صحيحاً."],
+      ["with", "Handles setup and cleanup automatically.", "تتولّى التجهيز والتنظيف تلقائياً."],
+      ["yield", "Produces a value from a generator, then pauses.", "تُنتج قيمة من المولّد ثم تتوقف مؤقتاً."],
+      ["match", "Pattern matching (Python 3.10+).", "مطابقة الأنماط (من بايثون 3.10)."],
+      ["case", "One pattern inside a match block.", "نمط واحد داخل كتلة match."],
     ],
   },
-
-  // ------------------------------------------------------------------ 3
   {
     id: "builtins",
     track: "python",
     targetWpm: 22,
-    name: "Built-in Explorer",
-    description: "Built-in functions and common methods, with brackets.",
+    name: "Built-in Functions",
+    description: "Functions and methods you'll use every day, with brackets.",
     type: "words",
     items: [
-      ["print()", "Shows output on the screen."],
-      ["input()", "Reads a line of text typed by the user."],
-      ["len()", "Number of items."],
-      ["range()", "Sequence of numbers: range(5) is 0..4."],
-      ["int()", "Converts to an integer."],
-      ["float()", "Converts to a decimal number."],
-      ["str()", "Converts to text."],
-      ["list()", "Creates a list."],
-      ["dict()", "Creates a dictionary."],
-      ["tuple()", "Creates an immutable sequence."],
-      ["set()", "Creates a set of unique items."],
-      ["type()", "Returns the type of an object."],
-      ["isinstance()", "Checks if an object is of a given type."],
-      ["enumerate()", "Gives (index, item) pairs in a loop."],
-      ["zip()", "Combines iterables item by item."],
-      ["map()", "Applies a function to each item."],
-      ["filter()", "Keeps items where a function returns True."],
-      ["sorted()", "Returns a new sorted list."],
-      ["reversed()", "Iterates in reverse order."],
-      ["sum()", "Adds numbers."],
-      ["round()", "Rounds a number: round(3.14159, 2)."],
-      ["open()", "Opens a file."],
-      ["help()", "Shows documentation in the interpreter."],
-      ["dir()", "Lists the attributes of an object."],
-      ["any()", "True if at least one item is truthy."],
-      ["all()", "True if every item is truthy."],
-      ["ord()", "Character to its Unicode number: ord('A') is 65."],
-      ["chr()", "Unicode number to character: chr(65) is 'A'."],
-      ["super()", "Calls the parent class's methods."],
-      ["getattr()", "Gets an attribute by name as a string."],
-      ["next()", "Gets the next item from an iterator."],
-      [".append()", "Adds one item to the end of a list."],
-      [".extend()", "Adds many items to a list."],
-      [".pop()", "Removes and returns an item."],
-      [".split()", "Breaks a string into a list."],
-      [".join()", "Joins a list of strings: ', '.join(names)."],
-      [".strip()", "Removes whitespace from both ends."],
-      [".upper()", "Converts text to UPPERCASE."],
-      [".lower()", "Converts text to lowercase."],
-      [".replace()", "Replaces part of a string."],
-      [".items()", "Dictionary (key, value) pairs."],
-      [".keys()", "Dictionary keys."],
-      [".values()", "Dictionary values."],
-      [".get()", "Safe dict lookup with a default."],
-      [".startswith()", "Checks how a string begins."],
+      ["print()", "Shows output on the screen.", "تعرض النتيجة على الشاشة."],
+      ["input()", "Reads a line typed by the user.", "تقرأ سطراً يكتبه المستخدم."],
+      ["len()", "Number of items.", "عدد العناصر."],
+      ["range()", "A sequence of numbers.", "سلسلة من الأرقام."],
+      ["int()", "Converts to a whole number.", "تحوّل إلى عدد صحيح."],
+      ["float()", "Converts to a decimal number.", "تحوّل إلى عدد عشري."],
+      ["str()", "Converts to text.", "تحوّل إلى نص."],
+      ["list()", "Creates a list.", "تنشئ قائمة."],
+      ["dict()", "Creates a dictionary.", "تنشئ قاموساً."],
+      ["type()", "Returns the type of a value.", "تُرجع نوع القيمة."],
+      ["isinstance()", "Checks a value's type.", "تتحقق من نوع القيمة."],
+      ["enumerate()", "Gives (number, item) pairs in a loop.", "تعطي أزواج (رقم، عنصر) في الحلقة."],
+      ["zip()", "Combines lists item by item.", "تدمج القوائم عنصراً بعنصر."],
+      ["map()", "Applies a function to each item.", "تطبّق دالة على كل عنصر."],
+      ["filter()", "Keeps items that pass a test.", "تُبقي العناصر التي تنجح في الاختبار."],
+      ["sorted()", "Returns a new sorted list.", "تُرجع قائمة جديدة مرتبة."],
+      ["reversed()", "Goes through items backwards.", "تمرّ على العناصر بالعكس."],
+      ["sum()", "Adds numbers together.", "تجمع الأرقام."],
+      ["round()", "Rounds a number.", "تقرّب الرقم."],
+      ["abs()", "Absolute value.", "القيمة المطلقة."],
+      ["open()", "Opens a file.", "تفتح ملفاً."],
+      ["help()", "Shows documentation.", "تعرض التوثيق والشرح."],
+      ["any()", "True if at least one item is true.", "تُرجع True إذا كان عنصر واحد على الأقل صحيحاً."],
+      ["all()", "True if every item is true.", "تُرجع True إذا كانت كل العناصر صحيحة."],
+      [".append()", "Adds one item to the end of a list.", "تضيف عنصراً إلى نهاية القائمة."],
+      [".pop()", "Removes and returns an item.", "تحذف عنصراً وتُرجعه."],
+      [".split()", "Breaks text into a list.", "تقسم النص إلى قائمة."],
+      [".join()", "Joins a list of texts: ', '.join(names).", "تدمج قائمة نصوص: ', '.join(names)."],
+      [".strip()", "Removes spaces from both ends.", "تحذف المسافات من الطرفين."],
+      [".lower()", "Converts text to lowercase.", "تحوّل النص إلى أحرف صغيرة."],
+      [".replace()", "Replaces part of the text.", "تستبدل جزءاً من النص."],
+      [".items()", "Dictionary (key, value) pairs.", "أزواج (مفتاح، قيمة) في القاموس."],
+      [".keys()", "Dictionary keys.", "مفاتيح القاموس."],
+      [".get()", "Safe dictionary lookup with a default.", "بحث آمن في القاموس مع قيمة افتراضية."],
     ],
   },
-
-  // ------------------------------------------------------------------ 4
   {
     id: "symbols",
     track: "python",
     targetWpm: 16,
-    name: "Symbol Surgeon",
+    name: "Symbols & Operators",
     description: "Brackets, operators and punctuation that code is made of.",
     type: "words",
     items: [
-      ["()", "Parentheses: call functions, group expressions, tuples."],
-      ["[]", "Square brackets: lists and indexing."],
-      ["{}", "Curly braces: dicts and sets."],
-      ["==", "Equal to (comparison). = is assignment!"],
-      ["!=", "Not equal to."],
-      ["<=", "Less than or equal to."],
-      [">=", "Greater than or equal to."],
-      ["+=", "Add and assign: x += 1."],
-      ["-=", "Subtract and assign."],
-      ["*=", "Multiply and assign."],
-      ["**", "Power: 2 ** 10 is 1024."],
-      ["//", "Floor division: 7 // 2 is 3."],
-      ["%", "Modulo (remainder): 7 % 2 is 1."],
-      ["->", "Return type hint: def f() -> int:"],
-      [":=", "Walrus operator: assign inside an expression."],
-      ["@", "Decorator, or matrix multiplication."],
-      ["#", "Starts a comment."],
-      ["x[0]", "First item."],
-      ["x[-1]", "Last item."],
-      ["a[1:3]", "Slice: items at index 1 and 2."],
-      ["a[::-1]", "Reversed copy using a slice step of -1."],
-      ["{k: v}", "A dictionary with one key-value pair."],
-      ["*args", "Collects extra positional arguments into a tuple."],
-      ["**kwargs", "Collects extra keyword arguments into a dict."],
-      ["__init__", "Constructor method of a class."],
-      ["__name__", "Module name; '__main__' when run directly."],
-      ["__str__", "Defines how print() shows an object."],
-      ["'char'", "String in single quotes."],
-      ["\"text\"", "String in double quotes."],
-      ["f\"{x}\"", "f-string: puts a variable inside text."],
-      ["\"\\n\"", "Escape sequence for a new line."],
-      ["\"\\t\"", "Escape sequence for a tab."],
-      ["x: int", "Type hint for a variable."],
-      ["a, b = b, a", "Swap two variables in one line."],
-      ["i % 2 == 0", "True when i is even."],
-      ["x != None", "Works, but 'x is not None' is the Pythonic way."],
-      ["n ** 0.5", "Square root using a power."],
-      ["d[\"key\"]", "Dictionary lookup by key."],
+      ["()", "Parentheses: call functions and group maths.", "الأقواس الدائرية: لاستدعاء الدوال وتجميع العمليات."],
+      ["[]", "Square brackets: lists and indexing.", "الأقواس المربعة: للقوائم والفهرسة."],
+      ["{}", "Curly braces: dictionaries and sets.", "الأقواس المعقوصة: للقواميس والمجموعات."],
+      ["==", "Equal to (compare). A single = means 'store'.", "يساوي (مقارنة)، أما = وحدها فتعني التخزين."],
+      ["!=", "Not equal to.", "لا يساوي."],
+      ["<=", "Less than or equal to.", "أصغر من أو يساوي."],
+      [">=", "Greater than or equal to.", "أكبر من أو يساوي."],
+      ["+=", "Add and store: x += 1.", "أضف وخزّن: x += 1."],
+      ["-=", "Subtract and store.", "اطرح وخزّن."],
+      ["**", "Power: 2 ** 10 = 1024.", "الأُس: 2 ** 10 = 1024."],
+      ["//", "Whole-number division: 7 // 2 = 3.", "القسمة الصحيحة: 7 // 2 = 3."],
+      ["%", "Remainder: 7 % 2 = 1.", "باقي القسمة: 7 % 2 = 1."],
+      ["->", "Return type hint: def f() -> int:", "تلميح نوع القيمة المُرجعة: def f() -> int:"],
+      [":=", "Walrus operator: store a value inside an expression.", "عامل الفظ: يخزّن قيمة داخل تعبير."],
+      ["@", "Decorator, or matrix multiplication in NumPy.", "مُزخرف، أو ضرب المصفوفات في NumPy."],
+      ["#", "Starts a comment.", "يبدأ تعليقاً."],
+      ["x[0]", "First item.", "العنصر الأول."],
+      ["x[-1]", "Last item.", "العنصر الأخير."],
+      ["a[1:3]", "Slice: the items at positions 1 and 2.", "شريحة: العنصران في الموقعين 1 و2."],
+      ["a[::-1]", "A reversed copy.", "نسخة معكوسة."],
+      ["{k: v}", "A dictionary with one pair.", "قاموس فيه زوج واحد."],
+      ["*args", "Extra arguments as a tuple.", "المعاملات الإضافية على شكل tuple."],
+      ["**kwargs", "Extra named arguments as a dict.", "المعاملات المسمّاة الإضافية على شكل قاموس."],
+      ["__init__", "The constructor of a class.", "دالة البناء في الصنف."],
+      ["__name__", "The module name: '__main__' when run directly.", "اسم الوحدة، ويكون '__main__' عند التشغيل المباشر."],
+      ["f\"{x}\"", "f-string: put a variable inside text.", "نص f: ضع متغيراً داخل النص."],
+      ["\"\\n\"", "Escape code for a new line.", "رمز السطر الجديد."],
+      ["x: int", "Type hint for a variable.", "تلميح نوع المتغير."],
+      ["a, b = b, a", "Swap two variables.", "تبديل قيمتي متغيرين."],
+      ["i % 2 == 0", "True when i is even.", "صحيحة عندما يكون i زوجياً."],
+      ["d[\"key\"]", "Dictionary lookup by key.", "البحث في القاموس باستخدام المفتاح."],
     ],
   },
-
-  // ------------------------------------------------------------------ 5
   {
     id: "vocab",
     track: "python",
     targetWpm: 26,
-    name: "Tech Vocabulary",
-    description: "Computer science and tech terms you will meet at university.",
+    name: "Python Vocabulary",
+    description: "The words teachers and books use to describe Python.",
     type: "words",
     items: [
-      ["algorithm", "A step-by-step procedure to solve a problem."],
-      ["variable", "A named place that stores a value."],
-      ["function", "A reusable block of code with a name."],
-      ["parameter", "A name in a function definition that receives a value."],
-      ["argument", "The actual value passed into a function call."],
-      ["recursion", "A function that calls itself on a smaller problem."],
-      ["iteration", "Repeating steps, usually with a loop."],
-      ["compiler", "Translates the whole program to machine code before running."],
-      ["interpreter", "Runs code line by line. Python uses one."],
-      ["syntax", "The grammar rules of a programming language."],
-      ["debugging", "Finding and fixing bugs."],
-      ["exception", "An error event that interrupts normal flow."],
-      ["abstraction", "Hiding details to show only what matters."],
-      ["encapsulation", "Bundling data with the methods that use it."],
-      ["inheritance", "A class reusing code from a parent class."],
-      ["polymorphism", "One interface, many forms: same method, different classes."],
-      ["object", "An instance of a class with data and behaviour."],
-      ["stack", "Last in, first out (LIFO) data structure."],
-      ["queue", "First in, first out (FIFO) data structure."],
-      ["array", "Items stored in order, accessed by index."],
-      ["hash table", "Fast key-value lookup. Python's dict is one."],
-      ["linked list", "Nodes where each points to the next."],
-      ["binary tree", "Each node has at most two children."],
-      ["graph", "Nodes (vertices) connected by edges."],
-      ["complexity", "How time or memory grows with input size."],
-      ["Big O", "Notation for complexity, e.g. O(n), O(log n)."],
-      ["binary", "Base-2 number system: only 0 and 1."],
-      ["boolean", "A value that is either true or false."],
-      ["integer", "A whole number."],
-      ["string", "A sequence of characters."],
-      ["database", "Organised, stored collection of data."],
-      ["SQL", "Language for querying relational databases."],
-      ["API", "Application Programming Interface: how programs talk."],
-      ["JSON", "Text format for data: {\"name\": \"Ada\"}."],
-      ["HTTP", "Protocol the web uses to send requests and responses."],
-      ["server", "A computer or program that provides a service."],
-      ["client", "A program that requests a service from a server."],
-      ["protocol", "Agreed rules for communication."],
-      ["bandwidth", "How much data can be sent per second."],
-      ["latency", "Delay before data starts arriving."],
-      ["encryption", "Scrambling data so only allowed people can read it."],
-      ["cache", "Fast storage for recently used data."],
-      ["kernel", "Core of an operating system."],
-      ["thread", "A single sequence of execution inside a process."],
-      ["framework", "A structure you build your app inside, e.g. Django."],
-      ["library", "Reusable code you call, e.g. NumPy."],
-      ["repository", "A project folder tracked by version control."],
-      ["commit", "A saved snapshot of changes in Git."],
-      ["branch", "A separate line of development in Git."],
-      ["merge", "Combining changes from branches."],
-      ["refactoring", "Improving code structure without changing behaviour."],
-      ["unit test", "Checks one small piece of code works."],
-      ["deployment", "Releasing software so people can use it."],
-      ["machine learning", "Programs that learn patterns from data."],
-      ["open source", "Software whose code anyone can read and improve."],
+      ["variable", "A name that stores a value: age = 18.", "اسم يخزّن قيمة: age = 18."],
+      ["value", "A piece of data, like 5 or 'hello'.", "معلومة واحدة، مثل 5 أو 'hello'."],
+      ["function", "A named block of code you can reuse.", "جزء من الكود له اسم ويمكن إعادة استخدامه."],
+      ["parameter", "A name in a function definition that receives a value.", "اسم في تعريف الدالة يستقبل قيمة."],
+      ["argument", "The actual value passed into a function.", "القيمة الفعلية التي تُمرَّر إلى الدالة."],
+      ["return value", "What a function gives back.", "ما تُرجعه الدالة."],
+      ["loop", "Code that repeats.", "كود يتكرر."],
+      ["condition", "A True/False test, like x > 5.", "اختبار نتيجته صح أو خطأ، مثل x > 5."],
+      ["indentation", "Spaces at the start of a line. Python uses them to group code.", "المسافات في بداية السطر، وتستخدمها بايثون لتجميع الكود."],
+      ["comment", "A note for humans, starting with #. Python ignores it.", "ملاحظة للبشر تبدأ بـ #، وبايثون يتجاهلها."],
+      ["string", "Text in quotes.", "نص بين علامتي تنصيص."],
+      ["integer", "A whole number.", "عدد صحيح."],
+      ["boolean", "True or False.", "صح أو خطأ."],
+      ["list", "An ordered collection in [ ].", "مجموعة مرتبة بين [ ]."],
+      ["tuple", "A collection in ( ) that can't change.", "مجموعة بين ( ) لا يمكن تغييرها."],
+      ["dictionary", "Key-value pairs in { }.", "أزواج مفتاح وقيمة بين { }."],
+      ["index", "The position of an item, starting at 0.", "موقع العنصر، ويبدأ من صفر."],
+      ["slice", "Part of a list or string: s[0:3].", "جزء من قائمة أو نص: s[0:3]."],
+      ["module", "A Python file you can import.", "ملف بايثون يمكن استيراده."],
+      ["package", "A folder of modules.", "مجلد يحتوي على وحدات."],
+      ["library", "Ready-made code you can use, like NumPy.", "كود جاهز يمكنك استخدامه، مثل NumPy."],
+      ["class", "A blueprint for objects.", "قالب لإنشاء الكائنات."],
+      ["object", "A thing made from a class, with data and actions.", "شيء مصنوع من صنف، له بيانات وأفعال."],
+      ["method", "A function that belongs to an object: name.upper().", "دالة تابعة لكائن: name.upper()."],
+      ["attribute", "A value stored on an object: point.x.", "قيمة مخزّنة في كائن: point.x."],
+      ["exception", "An error that happens while the program runs.", "خطأ يحدث أثناء تشغيل البرنامج."],
+      ["traceback", "The error report showing where the error happened.", "تقرير الخطأ الذي يوضّح مكان حدوثه."],
+      ["syntax error", "Code written with wrong grammar, so Python can't read it.", "كود مكتوب بقواعد خاطئة فلا يستطيع بايثون قراءته."],
+      ["interpreter", "The program that runs Python code line by line.", "البرنامج الذي يشغّل كود بايثون سطراً بسطر."],
+      ["virtual environment", "A separate space for a project's packages.", "مساحة منفصلة لحزم مشروع معيّن."],
+      ["recursion", "A function that calls itself.", "دالة تستدعي نفسها."],
+      ["iteration", "One pass of a loop.", "دورة واحدة من الحلقة."],
+      ["comprehension", "A short way to build a list: [x * 2 for x in nums].", "طريقة مختصرة لبناء قائمة: [x * 2 for x in nums]."],
+      ["decorator", "@something above a function, which adds behaviour to it.", "@شيء فوق الدالة يضيف لها سلوكاً."],
+      ["mutable", "Can be changed after creation, like a list.", "يمكن تغييره بعد إنشائه، مثل القائمة."],
+      ["immutable", "Can't be changed, like a tuple or string.", "لا يمكن تغييره، مثل tuple أو النص."],
     ],
   },
-
-  // ------------------------------------------------------------------ 6
   {
     id: "oneliners",
     track: "python",
     targetWpm: 22,
-    name: "One-liner Ninja",
+    name: "One-liners",
     description: "Full lines of real Python code.",
     type: "lines",
     items: [
-      ["name = input(\"What is your name? \")", "Read text from the user."],
-      ["print(f\"Hello, {name}!\")", "f-string greeting."],
-      ["squares = [x ** 2 for x in range(10)]", "List comprehension."],
-      ["evens = [n for n in nums if n % 2 == 0]", "Comprehension with a filter."],
-      ["ages = {\"ada\": 36, \"alan\": 41}", "Dictionary literal."],
-      ["for i, item in enumerate(items):", "Loop with index and item."],
-      ["total = sum(prices) / len(prices)", "Average of a list."],
-      ["words = text.lower().split()", "Method chaining."],
-      ["import numpy as np", "Import with an alias."],
-      ["from collections import Counter", "Import one name from a module."],
-      ["counts = Counter(words).most_common(3)", "Top 3 most frequent words."],
-      ["with open(\"data.txt\") as f:", "Open a file that closes automatically."],
-      ["lines = [line.strip() for line in f]", "Clean every line of a file."],
-      ["if __name__ == \"__main__\":", "Run only when executed directly."],
-      ["def add(a: int, b: int) -> int:", "Function with type hints."],
-      ["square = lambda x: x * x", "Lambda function."],
-      ["pairs = list(zip(names, scores))", "Pair two lists together."],
-      ["best = max(scores, key=scores.get)", "Key with the highest value."],
-      ["result = \"even\" if n % 2 == 0 else \"odd\"", "Conditional expression."],
-      ["raise ValueError(\"age must be positive\")", "Raise an error."],
-      ["except ZeroDivisionError as err:", "Catch a specific error."],
-      ["class Dog(Animal):", "Class inheriting from Animal."],
-      ["self.name = name", "Store data on the object."],
-      ["return sorted(data, key=len, reverse=True)", "Sort by length, longest first."],
-      ["matrix = [[0] * cols for _ in range(rows)]", "2D grid of zeros."],
-      ["while left <= right:", "Typical binary search loop."],
-      ["assert add(2, 3) == 5", "Quick test."],
-      ["data = json.loads(response.text)", "Parse JSON text into Python."],
-      ["unique = sorted(set(values))", "Unique values in order."],
-      ["print(*items, sep=\", \")", "Unpack a list into print()."],
+      ["name = input(\"What is your name? \")", "Read text from the user.", "اقرأ نصاً من المستخدم."],
+      ["print(f\"Hello, {name}!\")", "Greet the user with an f-string.", "رحّب بالمستخدم باستخدام نص f."],
+      ["squares = [x ** 2 for x in range(10)]", "List comprehension: squares of 0 to 9.", "بناء قائمة مختصر: مربعات الأرقام من 0 إلى 9."],
+      ["evens = [n for n in nums if n % 2 == 0]", "Keep only even numbers.", "احتفظ بالأرقام الزوجية فقط."],
+      ["ages = {\"amani\": 19, \"ali\": 20}", "A dictionary of names and ages.", "قاموس فيه أسماء وأعمار."],
+      ["for i, item in enumerate(items):", "Loop with a counter.", "حلقة مع عدّاد."],
+      ["total = sum(prices) / len(prices)", "The average of a list.", "متوسط القائمة."],
+      ["words = text.lower().split()", "Lowercase text, then split into words.", "حوّل النص إلى أحرف صغيرة ثم قسّمه إلى كلمات."],
+      ["from collections import Counter", "Import one tool from a module.", "استورد أداة واحدة من وحدة."],
+      ["with open(\"data.txt\") as f:", "Open a file that closes automatically.", "افتح ملفاً يُغلق تلقائياً."],
+      ["if __name__ == \"__main__\":", "Run only when the file is started directly.", "نفّذ فقط عند تشغيل الملف مباشرة."],
+      ["def add(a: int, b: int) -> int:", "A function with type hints.", "دالة مع تلميحات الأنواع."],
+      ["square = lambda x: x * x", "A small nameless function.", "دالة صغيرة بلا اسم."],
+      ["pairs = list(zip(names, scores))", "Pair two lists together.", "اجمع قائمتين في أزواج."],
+      ["best = max(scores, key=scores.get)", "The key with the highest value.", "المفتاح صاحب أعلى قيمة."],
+      ["result = \"even\" if n % 2 == 0 else \"odd\"", "A one-line if/else.", "جملة if/else في سطر واحد."],
+      ["raise ValueError(\"age must be positive\")", "Raise your own error.", "أطلق خطأً خاصاً بك."],
+      ["except ZeroDivisionError as err:", "Catch a specific error.", "التقط خطأً محدداً."],
+      ["class Student(Person):", "A class that inherits from another.", "صنف يرث من صنف آخر."],
+      ["self.name = name", "Store data on the object.", "خزّن البيانات في الكائن."],
+      ["unique = sorted(set(values))", "Unique values in order.", "القيم غير المكررة مرتبة."],
+      ["assert add(2, 3) == 5", "A quick test.", "اختبار سريع."],
     ],
   },
-
-  // ------------------------------------------------------------------ 7
   {
     id: "snippets",
     track: "python",
     targetWpm: 20,
-    name: "Snippet Builder",
-    description: "Short functions and classes, with indentation.",
+    name: "Short Programs",
+    description: "Small functions and classes, with indentation.",
     type: "snippets",
     items: [
-      {
-        text: code`
+      { text: code`
           def greet(name):
               return f"Hello, {name}!"
-        `,
-        info: "A function that returns a greeting string.",
-      },
-      {
-        text: code`
+        `, info: "A function that returns a greeting.", ar: "دالة تُرجع رسالة ترحيب." },
+      { text: code`
           def is_even(n):
               return n % 2 == 0
-        `,
-        info: "Modulo 2 tells you if a number is even.",
-      },
-      {
-        text: code`
+        `, info: "Remainder 0 when divided by 2 means even.", ar: "إذا كان باقي القسمة على 2 صفراً فالعدد زوجي." },
+      { text: code`
           for i in range(1, 6):
               print(i * "*")
-        `,
-        info: "Multiplying a string repeats it. Prints a triangle.",
-      },
-      {
-        text: code`
+        `, info: "Multiplying a string repeats it. This prints a triangle.", ar: "ضرب النص في رقم يكرره، وهذا يرسم مثلثاً." },
+      { text: code`
           total = 0
           for price in prices:
               total += price
           print(total)
-        `,
-        info: "The accumulator pattern: start at 0, add each item.",
-      },
-      {
-        text: code`
+        `, info: "Start at 0 and add each item.", ar: "ابدأ من الصفر وأضف كل عنصر." },
+      { text: code`
           def factorial(n):
               if n <= 1:
                   return 1
               return n * factorial(n - 1)
-        `,
-        info: "Recursion: a base case and a smaller call.",
-      },
-      {
-        text: code`
+        `, info: "Recursion: a base case and a smaller call.", ar: "الاستدعاء الذاتي: حالة أساسية واستدعاء أصغر." },
+      { text: code`
           try:
               age = int(input("Age: "))
           except ValueError:
               print("Please type a number.")
-        `,
-        info: "Handle bad user input without crashing.",
-      },
-      {
-        text: code`
+        `, info: "Handle bad input without crashing.", ar: "تعامل مع الإدخال الخاطئ دون أن يتوقف البرنامج." },
+      { text: code`
           class Point:
               def __init__(self, x, y):
                   self.x = x
                   self.y = y
-        `,
-        info: "A class with a constructor storing two attributes.",
-      },
-      {
-        text: code`
+        `, info: "A class that stores two values.", ar: "صنف يخزّن قيمتين." },
+      { text: code`
           counts = {}
           for word in words:
               counts[word] = counts.get(word, 0) + 1
-        `,
-        info: "Count how often each word appears.",
-      },
-      {
-        text: code`
-          with open("notes.txt", "w") as f:
-              f.write("Study Python daily\n")
-        `,
-        info: "Write text to a file. 'w' means write mode.",
-      },
-      {
-        text: code`
+        `, info: "Count how often each word appears.", ar: "عُدّ كم مرة تظهر كل كلمة." },
+      { text: code`
           while True:
               cmd = input("> ")
               if cmd == "quit":
                   break
-        `,
-        info: "An input loop that stops on 'quit'.",
-      },
-      {
-        text: code`
-          def fib():
-              a, b = 0, 1
-              while True:
-                  yield a
-                  a, b = b, a + b
-        `,
-        info: "A generator that produces Fibonacci numbers forever.",
-      },
+        `, info: "Keep asking until the user types quit.", ar: "استمر في السؤال حتى يكتب المستخدم quit." },
     ],
   },
-
-  // ------------------------------------------------------------------ 8
   {
     id: "boss",
     track: "python",
     targetWpm: 20,
-    name: "Boss Level",
+    name: "Algorithms",
     description: "Longer programs: classic algorithms and classes.",
     type: "snippets",
     items: [
-      {
-        text: code`
+      { text: code`
           def binary_search(items, target):
               left, right = 0, len(items) - 1
               while left <= right:
@@ -620,11 +525,8 @@ const LEVELS = [
                   else:
                       right = mid - 1
               return -1
-        `,
-        info: "Binary search: O(log n) lookup in a sorted list.",
-      },
-      {
-        text: code`
+        `, info: "Binary search: find an item fast in a sorted list.", ar: "البحث الثنائي: إيجاد عنصر بسرعة في قائمة مرتبة." },
+      { text: code`
           def bubble_sort(nums):
               n = len(nums)
               for i in range(n):
@@ -632,11 +534,8 @@ const LEVELS = [
                       if nums[j] > nums[j + 1]:
                           nums[j], nums[j + 1] = nums[j + 1], nums[j]
               return nums
-        `,
-        info: "Bubble sort: simple but O(n^2). Swaps neighbours.",
-      },
-      {
-        text: code`
+        `, info: "Bubble sort: swap neighbours until the list is sorted.", ar: "ترتيب الفقاعات: بدّل العناصر المتجاورة حتى تترتب القائمة." },
+      { text: code`
           class BankAccount:
               def __init__(self, owner, balance=0):
                   self.owner = owner
@@ -647,28 +546,8 @@ const LEVELS = [
                       raise ValueError("amount must be positive")
                   self.balance += amount
                   return self.balance
-        `,
-        info: "A class with state (balance) and a method that validates input.",
-      },
-      {
-        text: code`
-          class Stack:
-              def __init__(self):
-                  self.items = []
-
-              def push(self, item):
-                  self.items.append(item)
-
-              def pop(self):
-                  return self.items.pop()
-
-              def is_empty(self):
-                  return len(self.items) == 0
-        `,
-        info: "A stack (LIFO) built on top of a Python list.",
-      },
-      {
-        text: code`
+        `, info: "A class with data and a method that checks its input.", ar: "صنف فيه بيانات ودالة تتحقق من المدخلات." },
+      { text: code`
           def fizzbuzz(n):
               for i in range(1, n + 1):
                   if i % 15 == 0:
@@ -679,23 +558,192 @@ const LEVELS = [
                       print("Buzz")
                   else:
                       print(i)
-        `,
-        info: "FizzBuzz: the classic interview warm-up.",
-      },
-      {
-        text: code`
-          from collections import Counter
+        `, info: "FizzBuzz: a classic programming exercise.", ar: "FizzBuzz: تمرين برمجي كلاسيكي." },
+      { text: code`
+          def is_prime(n):
+              if n < 2:
+                  return False
+              for d in range(2, int(n ** 0.5) + 1):
+                  if n % d == 0:
+                      return False
+              return True
+        `, info: "Check if a number is prime by testing divisors.", ar: "تحقّق إن كان العدد أولياً باختبار قواسمه." },
+    ],
+  },
 
-          def top_words(path, k=5):
-              with open(path) as f:
-                  words = f.read().lower().split()
-              return Counter(words).most_common(k)
+  // ================================================================
+  // AI & MACHINE LEARNING
+  // ================================================================
+  {
+    id: "ai_vocab",
+    track: "ai",
+    targetWpm: 24,
+    name: "AI Vocabulary",
+    description: "Key words from your AI and machine learning lectures.",
+    type: "words",
+    items: [
+      ["artificial intelligence", "Computers doing tasks that normally need human thinking.", "قيام الحاسوب بمهام تحتاج عادةً إلى تفكير بشري."],
+      ["machine learning", "Programs that learn patterns from data instead of fixed rules.", "برامج تتعلّم الأنماط من البيانات بدلاً من قواعد ثابتة."],
+      ["deep learning", "Machine learning with neural networks that have many layers.", "تعلّم آلة باستخدام شبكات عصبية ذات طبقات كثيرة."],
+      ["neural network", "Layers of connected 'neurons' that learn from data.", "طبقات من 'العصبونات' المتصلة تتعلّم من البيانات."],
+      ["neuron", "A unit that multiplies inputs by weights, adds them, then activates.", "وحدة تضرب المدخلات في الأوزان وتجمعها ثم تطبّق دالة التفعيل."],
+      ["layer", "A group of neurons. Data flows layer by layer.", "مجموعة من العصبونات، وتنتقل البيانات من طبقة إلى أخرى."],
+      ["weight", "A number that says how important an input is. It is learned.", "رقم يحدد أهمية المدخل، ويتعلّمه النموذج."],
+      ["bias", "An extra number added in a neuron, also learned.", "رقم إضافي يُضاف في العصبون ويتعلّمه النموذج أيضاً."],
+      ["activation function", "Decides a neuron's output, e.g. ReLU or sigmoid.", "تحدد مخرجات العصبون، مثل ReLU أو sigmoid."],
+      ["dataset", "The collection of examples a model learns from.", "مجموعة الأمثلة التي يتعلّم منها النموذج."],
+      ["feature", "One input column, like age or height.", "عمود مدخلات واحد، مثل العمر أو الطول."],
+      ["label", "The correct answer for an example.", "الإجابة الصحيحة لمثال ما."],
+      ["training", "Teaching the model by showing it examples.", "تعليم النموذج بعرض الأمثلة عليه."],
+      ["testing", "Checking the model on data it has never seen.", "فحص النموذج على بيانات لم يرها من قبل."],
+      ["validation", "Data used to tune the model during training.", "بيانات تُستخدم لضبط النموذج أثناء التدريب."],
+      ["model", "The learned program that makes predictions.", "البرنامج المُتعلَّم الذي يقوم بالتنبؤات."],
+      ["prediction", "The model's answer for new data.", "إجابة النموذج على بيانات جديدة."],
+      ["accuracy", "The percentage of predictions that are correct.", "نسبة التنبؤات الصحيحة."],
+      ["loss", "A number showing how wrong the model is. Lower is better.", "رقم يبيّن مقدار خطأ النموذج، وكلما قلّ كان أفضل."],
+      ["overfitting", "Memorising the training data instead of learning.", "حفظ بيانات التدريب بدلاً من التعلّم منها."],
+      ["underfitting", "The model is too simple to learn the pattern.", "النموذج بسيط جداً فلا يتعلّم النمط."],
+      ["epoch", "One full pass over the training data.", "مرور كامل واحد على بيانات التدريب."],
+      ["batch", "A small group of examples processed together.", "مجموعة صغيرة من الأمثلة تُعالَج معاً."],
+      ["gradient descent", "The method that slowly adjusts weights to reduce the loss.", "الطريقة التي تعدّل الأوزان تدريجياً لتقليل الخطأ."],
+      ["learning rate", "How big each weight adjustment step is.", "حجم خطوة تعديل الأوزان في كل مرة."],
+      ["classification", "Predicting a category, like cat or dog.", "التنبؤ بفئة، مثل قطة أو كلب."],
+      ["regression", "Predicting a number, like a house price.", "التنبؤ برقم، مثل سعر منزل."],
+      ["clustering", "Grouping similar items without labels.", "تجميع العناصر المتشابهة دون تسميات."],
+      ["supervised learning", "Learning from examples that have correct answers.", "التعلّم من أمثلة معها إجابات صحيحة."],
+      ["unsupervised learning", "Finding patterns in data without answers.", "إيجاد الأنماط في بيانات بلا إجابات."],
+      ["reinforcement learning", "Learning by trial, error and rewards.", "التعلّم بالتجربة والخطأ والمكافآت."],
+      ["computer vision", "AI that understands images and video.", "ذكاء اصطناعي يفهم الصور والفيديو."],
+      ["natural language processing", "AI that understands human language. NLP for short.", "ذكاء اصطناعي يفهم لغة البشر، ويُختصر NLP."],
+      ["large language model", "A huge model trained on text that can write and answer.", "نموذج ضخم مُدرَّب على النصوص يستطيع الكتابة والإجابة."],
+      ["tensor", "A multi-dimensional array of numbers.", "مصفوفة أرقام متعددة الأبعاد."],
+      ["GPU", "A graphics chip that makes AI training much faster.", "معالج رسوميات يجعل تدريب الذكاء الاصطناعي أسرع بكثير."],
+      ["inference", "Using a trained model to make predictions.", "استخدام نموذج مُدرَّب لعمل التنبؤات."],
+    ],
+  },
+  {
+    id: "ai_data",
+    track: "ai",
+    targetWpm: 18,
+    name: "Data with NumPy & pandas",
+    description: "The code you write to load and explore data.",
+    type: "lines",
+    items: [
+      ["import numpy as np", "Load NumPy with its usual nickname.", "حمّل NumPy باسمها المختصر المعتاد."],
+      ["import pandas as pd", "Load pandas with its usual nickname.", "حمّل pandas باسمها المختصر المعتاد."],
+      ["import matplotlib.pyplot as plt", "Load the charting library.", "حمّل مكتبة الرسوم البيانية."],
+      ["a = np.array([1, 2, 3])", "Make a NumPy array.", "أنشئ مصفوفة NumPy."],
+      ["z = np.zeros((3, 3))", "A 3 x 3 grid of zeros.", "شبكة 3 × 3 من الأصفار."],
+      ["x = np.arange(10)", "The numbers 0 to 9 as an array.", "الأرقام من 0 إلى 9 كمصفوفة."],
+      ["print(a.shape)", "Show the array's size.", "اعرض أبعاد المصفوفة."],
+      ["b = a.reshape(2, 3)", "Change the shape to 2 rows, 3 columns.", "غيّر الأبعاد إلى صفين و3 أعمدة."],
+      ["m = np.mean(scores)", "The average of the scores.", "متوسط الدرجات."],
+      ["c = a @ b", "Matrix multiplication.", "ضرب المصفوفات."],
+      ["r = np.random.rand(5)", "5 random numbers between 0 and 1.", "خمسة أرقام عشوائية بين 0 و1."],
+      ["df = pd.read_csv(\"students.csv\")", "Load a table from a CSV file.", "حمّل جدولاً من ملف CSV."],
+      ["df.head()", "Show the first 5 rows.", "اعرض أول 5 صفوف."],
+      ["df.describe()", "Quick statistics for each column.", "إحصاءات سريعة لكل عمود."],
+      ["df.info()", "Column names, types and missing values.", "أسماء الأعمدة وأنواعها والقيم المفقودة."],
+      ["ages = df[\"age\"]", "Pick one column.", "اختر عموداً واحداً."],
+      ["adults = df[df[\"age\"] >= 18]", "Keep rows where age is 18 or more.", "احتفظ بالصفوف التي يكون فيها العمر 18 أو أكثر."],
+      ["df = df.dropna()", "Remove rows with missing values.", "احذف الصفوف التي فيها قيم مفقودة."],
+      ["df[\"score\"] = df[\"score\"].fillna(0)", "Replace missing scores with 0.", "استبدل الدرجات المفقودة بصفر."],
+      ["avg = df.groupby(\"city\")[\"score\"].mean()", "The average score for each city.", "متوسط الدرجات لكل مدينة."],
+      ["top = df.sort_values(\"score\", ascending=False)", "Sort from highest to lowest score.", "رتّب من أعلى درجة إلى أقلها."],
+      ["plt.plot(x, y)", "Draw a line chart.", "ارسم مخططاً خطياً."],
+      ["plt.show()", "Show the chart on screen.", "اعرض المخطط على الشاشة."],
+    ],
+  },
+  {
+    id: "ai_code",
+    track: "ai",
+    targetWpm: 18,
+    name: "Machine Learning Code",
+    description: "Real lines from scikit-learn and PyTorch projects.",
+    type: "lines",
+    items: [
+      ["from sklearn.model_selection import train_test_split", "The tool that splits data into training and testing parts.", "الأداة التي تقسم البيانات إلى جزء للتدريب وجزء للاختبار."],
+      ["X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)", "Keep 20% of the data for testing.", "احتفظ بـ 20% من البيانات للاختبار."],
+      ["from sklearn.linear_model import LinearRegression", "Import a simple model for predicting numbers.", "استورد نموذجاً بسيطاً للتنبؤ بالأرقام."],
+      ["model = LinearRegression()", "Create the model.", "أنشئ النموذج."],
+      ["model.fit(X_train, y_train)", "Train the model.", "درّب النموذج."],
+      ["y_pred = model.predict(X_test)", "Make predictions on test data.", "تنبّأ بنتائج بيانات الاختبار."],
+      ["from sklearn.metrics import accuracy_score", "Import the accuracy measure.", "استورد مقياس الدقة."],
+      ["print(accuracy_score(y_test, y_pred))", "Show how many predictions were right.", "اعرض نسبة التنبؤات الصحيحة."],
+      ["clf = KNeighborsClassifier(n_neighbors=3)", "A classifier that looks at the 3 closest examples.", "مصنِّف ينظر إلى أقرب 3 أمثلة."],
+      ["tree = DecisionTreeClassifier(max_depth=4)", "A decision tree with up to 4 levels of questions.", "شجرة قرار بأربعة مستويات من الأسئلة كحد أقصى."],
+      ["scaler = StandardScaler()", "A tool that puts features on the same scale.", "أداة تجعل الخصائص على المقياس نفسه."],
+      ["X_scaled = scaler.fit_transform(X)", "Learn the scale and apply it.", "تعلّم المقياس وطبّقه."],
+      ["import torch", "Load PyTorch, a deep learning library.", "حمّل PyTorch، مكتبة التعلّم العميق."],
+      ["import torch.nn as nn", "Load PyTorch's neural network tools.", "حمّل أدوات الشبكات العصبية في PyTorch."],
+      ["x = torch.tensor([1.0, 2.0, 3.0])", "Make a tensor.", "أنشئ Tensor."],
+      ["layer = nn.Linear(4, 2)", "A layer with 4 inputs and 2 outputs.", "طبقة بأربعة مدخلات ومخرجين."],
+      ["optimizer = torch.optim.Adam(model.parameters(), lr=0.001)", "The optimiser that updates the weights.", "المُحسِّن الذي يحدّث الأوزان."],
+      ["loss = loss_fn(output, target)", "Measure how wrong the output is.", "قِس مقدار خطأ المخرجات."],
+      ["optimizer.zero_grad()", "Clear the old gradients.", "امسح قيم التدرج القديمة."],
+      ["loss.backward()", "Work out how each weight affects the loss.", "احسب تأثير كل وزن على الخطأ."],
+      ["optimizer.step()", "Update the weights a little.", "حدّث الأوزان قليلاً."],
+      ["model.eval()", "Switch the model to prediction mode.", "حوّل النموذج إلى وضع التنبؤ."],
+    ],
+  },
+  {
+    id: "ai_snippets",
+    track: "ai",
+    targetWpm: 18,
+    name: "AI Programs",
+    description: "Small AI building blocks written in plain Python.",
+    type: "snippets",
+    items: [
+      { text: code`
+          import math
 
-          if __name__ == "__main__":
-              print(top_words("essay.txt"))
-        `,
-        info: "Read a file, count words, and print the most common ones.",
-      },
+          def sigmoid(x):
+              return 1 / (1 + math.exp(-x))
+        `, info: "Sigmoid squashes any number into a value between 0 and 1.", ar: "دالة sigmoid تضغط أي رقم إلى قيمة بين 0 و1." },
+      { text: code`
+          def relu(x):
+              return max(0, x)
+        `, info: "ReLU keeps positive numbers and turns negatives into 0.", ar: "دالة ReLU تُبقي الأرقام الموجبة وتحوّل السالبة إلى صفر." },
+      { text: code`
+          def neuron(inputs, weights, bias):
+              total = sum(i * w for i, w in zip(inputs, weights))
+              return relu(total + bias)
+        `, info: "One artificial neuron: weighted sum, plus bias, then activation.", ar: "عصبون اصطناعي واحد: مجموع موزون ثم إضافة الانحياز ثم التفعيل." },
+      { text: code`
+          def mse(y_true, y_pred):
+              errors = [(t - p) ** 2 for t, p in zip(y_true, y_pred)]
+              return sum(errors) / len(errors)
+        `, info: "Mean squared error: the average of the squared mistakes.", ar: "متوسط مربع الخطأ: متوسط مربعات الأخطاء." },
+      { text: code`
+          def accuracy(y_true, y_pred):
+              correct = sum(t == p for t, p in zip(y_true, y_pred))
+              return correct / len(y_true)
+        `, info: "Accuracy: the share of predictions that match the answers.", ar: "الدقة: نسبة التنبؤات المطابقة للإجابات." },
+      { text: code`
+          def normalize(values):
+              low, high = min(values), max(values)
+              return [(v - low) / (high - low) for v in values]
+        `, info: "Min-max scaling: turn values into the range 0 to 1.", ar: "التطبيع: تحويل القيم إلى المدى من 0 إلى 1." },
+      { text: code`
+          class TinyNet(nn.Module):
+              def __init__(self):
+                  super().__init__()
+                  self.hidden = nn.Linear(4, 8)
+                  self.out = nn.Linear(8, 3)
+
+              def forward(self, x):
+                  x = torch.relu(self.hidden(x))
+                  return self.out(x)
+        `, info: "A small PyTorch neural network with one hidden layer.", ar: "شبكة عصبية صغيرة في PyTorch بطبقة مخفية واحدة." },
+      { text: code`
+          for epoch in range(10):
+              optimizer.zero_grad()
+              output = model(X)
+              loss = loss_fn(output, y)
+              loss.backward()
+              optimizer.step()
+              print(epoch, loss.item())
+        `, info: "A training loop: predict, measure the loss, update, repeat.", ar: "حلقة التدريب: تنبّأ، قِس الخطأ، حدّث الأوزان، كرّر." },
     ],
   },
 ];

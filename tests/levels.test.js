@@ -2,10 +2,11 @@
 // Run with:  npm test
 const test = require("node:test");
 const assert = require("node:assert");
-const { LEVELS } = require("./load");
+const { LEVELS, TRACKS } = require("./load");
 
 const text = (item) => (Array.isArray(item) ? item[0] : item.text);
 const info = (item) => (Array.isArray(item) ? item[1] : item.info);
+const arabic = (item) => (Array.isArray(item) ? item[2] : item.ar);
 
 test("every level has a unique id", () => {
   const ids = Array.from(LEVELS, (l) => l.id); // Array.from makes a normal Node list
@@ -14,7 +15,7 @@ test("every level has a unique id", () => {
 
 test("every level has the fields the app needs", () => {
   for (const l of LEVELS) {
-    assert.ok(["basics", "python"].includes(l.track), `${l.id}: track must be basics or python`);
+    assert.ok(TRACKS.some((t) => t.id === l.track), `${l.id}: unknown track ${l.track}`);
     assert.ok(["words", "lines", "snippets"].includes(l.type), `${l.id}: unknown type ${l.type}`);
     assert.ok(l.name && l.description, `${l.id}: needs a name and description`);
     assert.ok(l.targetWpm > 0, `${l.id}: needs a targetWpm`);
@@ -29,6 +30,19 @@ test("every item has text and an explanation for Learn mode", () => {
       assert.ok(info(item) && info(item).trim(), `${l.id}: "${text(item)}" has no explanation`);
     }
   }
+});
+
+test("every item has an Arabic explanation", () => {
+  for (const l of LEVELS) {
+    for (const item of l.items) {
+      const ar = arabic(item);
+      assert.ok(ar && /[\u0600-\u06FF]/.test(ar), `${l.id}: "${text(item)}" needs an Arabic explanation`);
+    }
+  }
+});
+
+test("every topic has Arabic and English names", () => {
+  for (const t of TRACKS) assert.ok(t.name && t.ar && t.desc, `${t.id}: needs name, ar and desc`);
 });
 
 test("items only use characters you can type on a normal keyboard", () => {
@@ -61,7 +75,7 @@ test("code snippets are indented with multiples of 4 spaces", () => {
   }
 });
 
-test("Touch Typing Basics levels only use keys taught so far", () => {
+test("Keyboard Basics lessons only use keys taught so far", () => {
   const home = "asdfghjkl;";
   const top = home + "qwertyuiop";
   const bottom = top + "zxcvbnm,./";

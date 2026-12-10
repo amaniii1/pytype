@@ -1,67 +1,64 @@
 # PyType ⌨️🐍
 
-A pastel touch-typing trainer where everything you type is a real tech or coding term: Python keywords, code and computer science vocabulary. It's inspired by the best typing sites:
+**Learn Python and touch typing together.** PyType is a free learning app with typing lessons made of real Python and AI words, a Code Lab where you type a program and see what it prints, and a Playground that runs real Python in your browser. Every word and exercise is explained in **English and Arabic**.
 
-- **Stars, badges and a hands guide**, like TypingClub
-- **Per-key stats and adaptive practice of your weak keys**, like Keybr
-- **A speed graph and progress history**, like Monkeytype
-- **Real code with symbols and indentation**, like typing.io and SpeedCoder
+Made by **Amani Waleed** · Version **2.0.0** (see [CHANGELOG.md](CHANGELOG.md))
 
 **▶ Use it here: https://waleedibrahim888.github.io/pytype/**
 
-## How to use it
+## What's inside
 
-Open the link above in any web browser (Chrome, Edge, Firefox, Safari). You can also download this folder and open `index.html`.
+| Page | What it does |
+|------|--------------|
+| **Home** | Daily goal ring, streak, practice calendar, word of the day, and "continue where you left off" |
+| **Typing Lessons** | 16 lessons in 3 topics: Keyboard Basics, Python, and AI & Machine Learning. All lessons are open, so practise in any order |
+| **Code Lab** | 23 step-by-step exercises: **read** the idea, **type** the code, **guess** what it prints, then **see** the real output and an explanation |
+| **Playground** | Write and run real Python (it even supports `input()`, numpy, pandas and scikit-learn). Errors come with a plain-language explanation |
+| **Dictionary** | Every word from the lessons, searchable in English or Arabic, with a button to practise the words you found |
+| **Statistics** | Speed chart, practice calendar, progress per topic, key heatmap, weakest keys, badges, and the progress code |
 
-- Type the highlighted character. A wrong key turns pink, and you continue by pressing the right one.
-- The **keyboard** lights up the next key, and the **hands** show which finger to use. Each finger has its own colour.
-- **Pass** a level with 90% accuracy. Earn **3 stars** with 97% accuracy at the level's target speed.
-- **Esc** restarts the round. **Enter** types a new line. **Tab** types an indent.
-- **60-second sprint**: type as much as you can in one minute.
-- **Smart Practice** builds rounds from the keys you miss or type slowly.
-- **Your Own Text**: paste terms from your lectures or your own code. Write `term :: meaning` to add an explanation for Learn mode.
-- **Stats** shows speed over time, a key heatmap, your weakest keys, streaks and badges.
-- Open **Settings** to turn Learn mode, the keyboard, hands, auto-indent and sounds on or off.
+**While typing:**
+- Type the highlighted character. A wrong key turns red, and you continue by pressing the right one.
+- The **keyboard** lights up the next key, and the **hands** show which finger to use.
+- **Pass** a lesson with 90% accuracy. Earn **3 stars** with 97% accuracy at the lesson's target speed.
+- **Esc** restarts. **Enter** types a new line. **Tab** types an indent.
+- **Learn mode** explains each word as you type it.
 
-Progress is saved in your browser (`localStorage`). The night theme switches on automatically when your device is in dark mode.
+**Settings:** your name, light/dark theme, 4 accent colours, text size, explanation language (English, Arabic or both), daily goal (5–30 minutes), round length, and typing helpers.
 
 ## Share it, install it, use it on another computer
 
-- **Share:** click **Share** at the top to copy the link. Pasting it in WhatsApp, Discord or Teams shows a preview picture.
-- **Install as an app:** in Chrome or Edge, click **Install app** at the top, or the install icon in the address bar. PyType gets its own window and icon, and it **works offline**.
-- **Move your progress:** progress is saved per browser. On the **Stats** page, click **Copy my progress code**, send it to yourself, and paste it into PyType on the other computer.
+- **Share:** click **Share** in the sidebar to copy the link. Pasting it in WhatsApp, Discord or Teams shows a preview picture.
+- **Install as an app:** in Chrome or Edge, click **Install app** in the sidebar. PyType gets its own window and icon, and the typing lessons **work offline**. (The Playground needs the internet the first time, to download Python.)
+- **Move your progress:** progress is saved per browser. On the **Statistics** page, click **Copy my progress code**, send it to yourself, and paste it into PyType on the other computer.
 
-## Levels
+## Version numbers
 
-**Track 1: Touch Typing Basics**
+Every published copy has a version number, shown in the sidebar, at the bottom of each page and in **Settings**. Click **What's new** to see what changed in each version.
 
-| # | Level | Keys |
-|---|-------|------|
-| 1 | Home Row | A S D F, J K L ; |
-| 2 | Top Row | + Q W E R T Y U I O P |
-| 3 | Bottom Row | + Z X C V B N M , . / |
-| 4 | Numbers & Shift | Capitals, digits, symbols |
+Version numbers have three parts, **MAJOR.MINOR.PATCH** (for example `2.1.3`):
 
-**Track 2: Python & Tech**
+- **MAJOR**: a big change, like a new design
+- **MINOR**: new features or new lessons
+- **PATCH**: small fixes, like a typo or a colour
 
-| # | Level | What you type |
-|---|-------|---------------|
-| 1 | Python Warm-up | `def`, `for`, `len` |
-| 2 | Keyword Cadet | All Python keywords |
-| 3 | Built-in Explorer | `print()`, `enumerate()`, `.append()` |
-| 4 | Symbol Surgeon | `==`, `**kwargs`, `a[::-1]`, `f"{x}"` |
-| 5 | Tech Vocabulary | algorithm, recursion, polymorphism, API |
-| 6 | One-liner Ninja | Full lines of real Python |
-| 7 | Snippet Builder | Short functions and classes |
-| 8 | Boss Level | Binary search, bubble sort, classes |
+**When you publish a new version:**
+1. Change `APP_VERSION` in `js/version.js`, and add an entry at the top of `CHANGELOG` in the same file.
+2. Add the same entry at the top of `CHANGELOG.md`.
+3. Save (commit) your changes. The offline copy updates automatically, because its name comes from the version number.
 
 ## Project structure
 
 ```
-index.html             page layout (levels, practice, stats, pop-ups)
-css/style.css          colour theme. All colours are variables at the top
-data/levels.js         ALL the practice content. Edit this to add levels
-js/app.js              typing engine, scoring, stats, sharing, saving progress
+index.html             the page layout: sidebar, all pages and pop-ups
+css/style.css          the look. All colours are variables at the top
+data/levels.js         typing lessons. Edit this to add words or lessons
+data/codelab.js        Code Lab exercises
+js/version.js          version number and the What's new list
+js/app.js              pages, typing engine, scoring, statistics, settings
+js/lab.js              Code Lab and Playground
+js/py-worker.js        runs Python in the background (using Pyodide)
+js/store.js            saving progress and progress codes
 js/keyboard.js         on-screen keyboard, hands guide and heatmap
 js/stats.js            stars, badges, streaks, weak keys, charts
 js/sound.js            key click sounds (made in code, no audio files)
@@ -74,28 +71,29 @@ tests/                 automatic checks (see below)
 
 ## Automatic checks (tests)
 
-The `tests` folder has small programs that check PyType still works. For example, they check that every word has an explanation, that the Basics levels only use keys taught so far, and that stars are given correctly.
+The `tests` folder has small programs that check PyType still works. For example, they check that every word has an English and Arabic explanation, that the keyboard lessons only use keys taught so far, and that stars are given correctly. They even **run every Code Lab exercise with real Python** to make sure the output shown in the app is exactly right.
 
 - **On GitHub:** they run by themselves after every change. Open the **Actions** tab to see a ✔ (all good) or ✖ (something broke).
-- **On your computer:** install [Node.js](https://nodejs.org), open a terminal in this folder and run `npm test`.
+- **On your computer:** install [Node.js](https://nodejs.org) and Python, open a terminal in this folder and run `npm test`.
 
-If you add a new file to the app, also add it to the `FILES` list in `sw.js` and change `VERSION` there, so the offline copy stays up to date.
+If you add a new file to the app, also add it to the `FILES` list in `sw.js`, so the offline copy includes it.
 
-## Add your own level
+## Add your own lesson
 
 Open `data/levels.js` and add an object to the `LEVELS` list:
 
 ```js
 {
-  id: "datastructs",
-  track: "python",            // "basics" or "python"
+  id: "datastructs",          // a unique name; don't change it later
+  track: "python",            // "keyboard", "python" or "ai"
   targetWpm: 25,              // speed needed for 3 stars
   name: "Data Structures",
   description: "Terms from my DSA module.",
   type: "words",              // "words", "lines" or "snippets"
   items: [
-    ["heap", "A tree where each parent is smaller than its children."],
-    ["trie", "A tree used to store strings by their prefixes."],
+    // [what to type, English explanation, Arabic explanation]
+    ["heap", "A tree where each parent is smaller than its children.", "شجرة يكون فيها كل أب أصغر من أبنائه."],
+    ["stack", "Last in, first out: like a pile of plates.", "آخر من يدخل أول من يخرج، مثل كومة الأطباق."],
   ],
 },
 ```
@@ -109,17 +107,23 @@ For multi-line code, use the `code` helper. It removes the extra indentation for
         print("hi")
   `,
   info: "A tiny function.",
+  ar: "دالة صغيرة.",
 },
 ```
 
-Save the file and refresh the browser.
+Save the file and refresh the browser. The new words also appear in the Dictionary.
+
+## Add a Code Lab exercise
+
+Open `data/codelab.js` and copy one of the exercises. The most important fields are `code` (what to type) and `output` (exactly what it prints). Run `npm test` to check the output is right: the test runs your code with real Python.
 
 ## Change the colours
 
-All colours are CSS variables at the top of `css/style.css`. For example, change `--lavender` or `--mint` to try a different pastel.
+All colours are CSS variables at the top of `css/style.css`. The four accent colours are in the `[data-accent=...]` lines just below.
 
 ## Ideas to build next
 
-- More languages (JavaScript, SQL, C)
-- More tech vocabulary levels (networking, databases, AI)
-- Typing games, such as falling words
+- More Code Lab units (classes and objects, files, recursion)
+- A falling-words typing game
+- Lessons for other languages (JavaScript, SQL, C)
+- Charts in the Playground (matplotlib)
