@@ -9,9 +9,15 @@
  *   MINOR  new features or new lessons
  *   PATCH  small fixes (a typo, a colour, a bug)
  */
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.0.1";
 
 const CHANGELOG = [
+  {
+    version: "2.0.1",
+    date: "2026-12-10",
+    title: "New home on GitHub",
+    changes: ["PyType moved to Amani's GitHub account. The new address is amaniii1.github.io/pytype."],
+  },
   {
     version: "2.0.0",
     date: "2026-12-10",

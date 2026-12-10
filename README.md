@@ -2,9 +2,9 @@
 
 **Learn Python and touch typing together.** PyType is a free learning app with typing lessons made of real Python and AI words, a Code Lab where you type a program and see what it prints, and a Playground that runs real Python in your browser. Every word and exercise is explained in **English and Arabic**.
 
-Made by **Amani Waleed** · Version **2.0.0** (see [CHANGELOG.md](CHANGELOG.md))
+Made by **Amani Waleed** · Version **2.0.1** (see [CHANGELOG.md](CHANGELOG.md))
 
-**▶ Use it here: https://waleedibrahim888.github.io/pytype/**
+**▶ Use it here: https://amaniii1.github.io/pytype/**
 
 ## What's inside
 

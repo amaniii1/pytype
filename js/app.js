@@ -1079,7 +1079,7 @@
   // SHARING, INSTALLING & MOVING PROGRESS
   // =========================================================
   // The public address of the app. Change this if the GitHub repository moves.
-  const PUBLIC_URL = "https://waleedibrahim888.github.io/pytype/";
+  const PUBLIC_URL = "https://amaniii1.github.io/pytype/";
   const shareUrl = () =>
     location.protocol === "https:" && location.hostname.endsWith("github.io") ? location.origin + location.pathname : PUBLIC_URL;
 

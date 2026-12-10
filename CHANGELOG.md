@@ -3,6 +3,9 @@
 All notable changes to PyType. The newest version is at the top.
 Version numbers are **MAJOR.MINOR.PATCH**: big change · new features · small fixes.
 
+## 2.0.1 (2026-12-10): New home on GitHub
+- PyType moved to Amani's GitHub account. The new address is https://amaniii1.github.io/pytype/
+
 ## 2.0.0 (2026-12-10): A complete learning app
 - New professional design with a sidebar, light and dark themes, and four accent colours.
 - Home dashboard with a daily goal, practice calendar, streak and word of the day.
