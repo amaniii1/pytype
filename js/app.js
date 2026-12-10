@@ -27,7 +27,11 @@
     }
   }
   function saveProgress() {
-    localStorage.setItem(STORE_KEY, JSON.stringify(progress));
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(progress));
+    } catch {
+      /* storage blocked (e.g. private mode): the app still works, progress just isn't saved */
+    }
   }
 
   // ---------------- helpers ----------------
@@ -459,8 +463,18 @@
     saveProgress();
     renderMenu();
   };
+  // Click once to arm, click again within 4 seconds to confirm
+  let resetArmed = null;
   $("resetBtn").onclick = () => {
-    if (!confirm("Reset all levels and best scores? (Your custom text is kept.)")) return;
+    const btn = $("resetBtn");
+    if (!resetArmed) {
+      btn.textContent = "Click again to reset all scores";
+      resetArmed = setTimeout(() => { resetArmed = null; btn.textContent = "Reset progress"; }, 4000);
+      return;
+    }
+    clearTimeout(resetArmed);
+    resetArmed = null;
+    btn.textContent = "Reset progress";
     progress.unlocked = 1;
     progress.best = {};
     saveProgress();
